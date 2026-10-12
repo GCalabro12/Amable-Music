@@ -9,17 +9,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor Web v1.0</title>
+<title>Mi Reproductor Web v1.1</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
   .card { background: #1e293b; padding: 1.8rem; border-radius: 1rem; width: 100%; max-width: 480px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); text-align: center; }
   h1 { color: #38bdf8; margin-top: 0; font-size: 1.5rem; }
+  h1.suno-title { color: #a78bfa; }
   .subtitle-author { font-size: 0.5em; font-weight: 400; color: #94a3b8; display: inline-block; margin-top: 0.3rem; }
   h2 { color: #38bdf8; font-size: 1.1rem; margin: 1.2rem 0 0.4rem; text-align: left; }
   p, label { color: #94a3b8; font-size: 0.9rem; }
   label { display: block; text-align: left; margin: 1rem 0 0.3rem; font-weight: 600; }
-  input[type="text"], input[type="url"] {
+  input[type="text"], input[type="url"], select {
     width: 100%; padding: 0.7rem; border-radius: 0.5rem; border: 1px solid #334155;
     background: #0f172a; color: #fff; font-size: 0.9rem; font-family: inherit;
   }
@@ -31,14 +32,17 @@
   .btn-outline:hover { background: #334155; color: #fff; }
   .btn-danger { background: #b91c1c; }
   .btn-danger:hover { background: #991b1b; }
+  .btn-suno { background: #6d28d9; }
+  .btn-suno:hover { background: #5b21b6; }
   .hidden { display: none !important; }
   .hint { font-size: 0.78rem; color: #64748b; margin-top: 0.2rem; text-align: left; }
 
-  /* Pestañas */
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.2rem 0 1rem; }
-  .tabs button { margin: 0; padding: 0.6rem 0.4rem; font-size: 0.95rem; background: #334155; color: #cbd5e1; }
-  .tabs button.active { background: #0284c7; color: #fff; }
-  .tabs button.active.suno { background: #6d28d9; }
+  /* Inicio: una tarjeta por sección */
+  .section-btn { display: flex; align-items: center; gap: 0.8rem; text-align: left; padding: 1rem; margin-top: 0.8rem; border-radius: 0.8rem; font-size: 1.1rem; }
+  .section-btn .s-icon { font-size: 1.8rem; flex-shrink: 0; }
+  .section-btn .s-text { flex: 1; }
+  .section-btn .s-count { display: block; font-size: 0.78rem; font-weight: 500; opacity: 0.8; margin-top: 0.15rem; }
+  .now-playing { margin-top: 1rem; padding: 0.6rem; border-radius: 0.5rem; background: rgba(74, 222, 128, 0.1); color: #4ade80; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 
   /* Reproductor */
   .player { background: rgba(148,163,184,0.07); border: 1px solid #334155; border-radius: 0.8rem; padding: 1rem; margin: 0.4rem 0 1rem; }
@@ -60,11 +64,16 @@
   .vol-box label { display: block; font-size: 0.9rem; margin: 0 0 0.3rem; }
   .vol-box input[type=range] { width: 100%; }
 
-  /* Reproductor de Suno (incrustado) */
+  /* Suno */
+  .ws-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.8rem; }
+  .ws-bar button { width: auto; flex: 1 1 calc(50% - 0.4rem); margin: 0; padding: 0.55rem 0.5rem; font-size: 0.88rem; background: #334155; color: #cbd5e1; }
+  .ws-bar button.active { background: #6d28d9; color: #fff; }
   .suno-player { background: rgba(109,40,217,0.08); border: 1px solid #4c1d95; border-radius: 0.8rem; padding: 0.8rem; margin: 0.4rem 0 1rem; }
-  .suno-frame { width: 100%; height: 340px; border: 0; border-radius: 0.6rem; background: #000; display: block; }
-  .suno-empty { color: #a78bfa; font-size: 0.95rem; padding: 2.5rem 0.5rem; }
-  .suno-player .np-title { color: #c4b5fd; margin: 0.6rem 0 0.2rem; font-size: 1.05rem; }
+  .suno-frame { width: 100%; height: 300px; border: 0; border-radius: 0.6rem; background: #000; display: block; }
+  .suno-empty { color: #a78bfa; font-size: 0.95rem; padding: 2rem 0.5rem; }
+  .ws-edit-row { display: flex; gap: 0.4rem; align-items: center; margin-top: 0.5rem; }
+  .ws-edit-row input { flex: 1; }
+  .ws-edit-row button { width: auto; margin: 0; padding: 0.6rem 0.8rem; }
 
   /* Lista de canciones */
   .song-list { text-align: left; margin-top: 0.8rem; }
@@ -88,11 +97,11 @@
   .install-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.78); display: flex; align-items: center; justify-content: center; z-index: 1100; padding: 1.2rem; }
   .install-card { background: #1e293b; border-radius: 1rem; padding: 1.5rem 1.3rem; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto; }
   .install-card h2 { margin: 0.2rem 0 0.4rem; color: #38bdf8; text-align: center; }
+  .install-card h2.suno-h { color: #a78bfa; }
   .install-card p { color: #cbd5e1; font-size: 0.95rem; line-height: 1.45; margin: 0 0 0.6rem; }
   .install-card p.hint { color: #64748b; font-size: 0.8rem; }
   .install-icon { width: 76px; height: 76px; border-radius: 18px; }
-  .add-msg { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 0.5rem; font-size: 0.85rem; text-align: left; line-height: 1.45; }
-  .add-msg.err { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .add-msg { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 0.5rem; font-size: 0.85rem; text-align: left; line-height: 1.45; background: rgba(239,68,68,0.15); color: #fca5a5; }
   .move-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .move-row button { margin-top: 0.6rem; }
 
@@ -105,63 +114,18 @@
 </head>
 <body>
 
-<div class="card" id="step1">
-  <h1>🎵 Mi Reproductor Web<br><span class="subtitle-author">v1.0</span></h1>
-
-  <div class="tabs">
-    <button type="button" id="tabMp3" class="active" onclick="showTab('mp3')">🎵 Mis canciones</button>
-    <button type="button" id="tabSuno" class="suno" onclick="showTab('suno')">🟣 Suno</button>
-  </div>
-
-  <!-- Pestaña 1: canciones descargadas (MP3) -->
-  <div id="paneMp3">
-    <div class="player">
-      <img id="npCover" class="cover hidden" alt="">
-      <div id="npCoverEmpty" class="cover empty">🎵</div>
-      <div class="np-title" id="npTitle">Elige una canción</div>
-      <div class="seek-row">
-        <span id="tCur">0:00</span>
-        <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Posición de la canción">
-        <span id="tDur">0:00</span>
-      </div>
-      <div class="transport">
-        <button type="button" class="btn-secondary" onclick="prevSong()" title="Anterior" aria-label="Canción anterior">⬅</button>
-        <button type="button" id="playBtn" onclick="togglePlay()" title="Reproducir / pausar" aria-label="Reproducir o pausar"><span class="ico-play"></span></button>
-        <button type="button" class="btn-secondary" onclick="nextSong()" title="Siguiente" aria-label="Canción siguiente">➡</button>
-      </div>
-      <div class="prev-row">
-        <button type="button" id="repeatBtn" class="btn-secondary toggle-btn" onclick="toggleMode('repeat')">Repetir</button>
-        <button type="button" id="shuffleBtn" class="btn-secondary toggle-btn" onclick="toggleMode('shuffle')">Aleatorio</button>
-      </div>
-      <div class="vol-box">
-        <label for="vol">🔊 Volumen</label>
-        <input type="range" id="vol" min="0" max="100" step="1" value="80" oninput="setVolume(+this.value)">
-      </div>
-    </div>
-
-    <h2>🎶 Mis canciones</h2>
-    <p style="text-align:left; margin:0.2rem 0 0;">Toca una canción para escucharla (número de reproducciones)</p>
-    <div class="song-list" id="songList"></div>
-    <p class="hint">Siguen sonando con la pantalla apagada y se controlan desde la pantalla de bloqueo.</p>
-  </div>
-
-  <!-- Pestaña 2: reproductor de Suno -->
-  <div id="paneSuno" class="hidden">
-    <div class="suno-player">
-      <div id="sunoFrameBox"><div class="suno-empty">Elige una canción de la lista</div></div>
-      <div class="np-title" id="sunoTitle"></div>
-    </div>
-    <h2 style="color:#a78bfa">🟣 Canciones de Suno</h2>
-    <p style="text-align:left; margin:0.2rem 0 0;">Toca una canción para abrirla (número de reproducciones)</p>
-    <div class="song-list" id="sunoList"></div>
-    <p class="hint">Mantén apretada una canción para cambiarle el nombre, moverla o borrarla.</p>
-    <button type="button" style="background:#6d28d9" onclick="openAdd()">➕ Añadir canción de Suno</button>
-  </div>
+<!-- Inicio: elegir sección -->
+<div class="card" id="stepHome">
+  <h1>🎵 Mi Reproductor Web<br><span class="subtitle-author">v1.1</span></h1>
+  <p style="margin:0">¿Qué quieres escuchar?</p>
+  <div id="sectionButtons"></div>
+  <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
+  <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
 
   <button id="installBtnHome" class="btn-outline hidden" onclick="doInstall()">📲 Instalar la app</button>
   <details class="backup-box">
     <summary>💾 Copia de seguridad de mis datos</summary>
-    <p class="hint">Guarda en un archivo tus enlaces de Suno, los nombres y las reproducciones, para recuperarlos en otro móvil.</p>
+    <p class="hint">Guarda en un archivo tus enlaces y workspaces de Suno, los nombres y las reproducciones, para recuperarlos en otro móvil.</p>
     <button type="button" class="btn-outline" onclick="exportData()">⬇️ Guardar copia en un archivo</button>
     <button type="button" class="btn-outline" onclick="document.getElementById('importFile').click()">⬆️ Recuperar desde un archivo</button>
     <p class="hint">Si no encuentras la copia, busca en el móvil o en Windows: <b>mi-reproductor-datos</b></p>
@@ -169,16 +133,64 @@
   </details>
 </div>
 
+<!-- Sección de audios propios (Canciones del libro, Resumen del libro…) -->
+<div class="card hidden" id="stepSection">
+  <h1 id="sectionTitle">Sección</h1>
+  <div class="player">
+    <img id="npCover" class="cover hidden" alt="">
+    <div id="npCoverEmpty" class="cover empty">🎵</div>
+    <div class="np-title" id="npTitle">Elige un audio</div>
+    <div class="seek-row">
+      <span id="tCur">0:00</span>
+      <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Posición">
+      <span id="tDur">0:00</span>
+    </div>
+    <div class="transport">
+      <button type="button" class="btn-secondary" onclick="prevSong()" title="Anterior" aria-label="Anterior">⬅</button>
+      <button type="button" id="playBtn" onclick="togglePlay()" title="Reproducir / pausar" aria-label="Reproducir o pausar"><span class="ico-play"></span></button>
+      <button type="button" class="btn-secondary" onclick="nextSong()" title="Siguiente" aria-label="Siguiente">➡</button>
+    </div>
+    <div class="prev-row">
+      <button type="button" id="repeatBtn" class="btn-secondary toggle-btn" onclick="toggleMode('repeat')">Repetir</button>
+      <button type="button" id="shuffleBtn" class="btn-secondary toggle-btn" onclick="toggleMode('shuffle')">Aleatorio</button>
+    </div>
+    <div class="vol-box">
+      <label for="vol">🔊 Volumen</label>
+      <input type="range" id="vol" min="0" max="100" step="1" value="80" oninput="setVolume(+this.value)">
+    </div>
+  </div>
+  <p style="text-align:left; margin:0.2rem 0 0;">Toca para escuchar (número de reproducciones)</p>
+  <div class="song-list" id="songList"></div>
+  <p class="hint">Siguen sonando con la pantalla apagada y se controlan desde la pantalla de bloqueo.</p>
+  <button onclick="goHome()" class="btn-outline">Volver a inicio</button>
+</div>
+
+<!-- Suno: workspaces + reproductor oficial incrustado -->
+<div class="card hidden" id="stepSuno">
+  <h1 class="suno-title">🟣 Suno</h1>
+  <div class="ws-bar" id="wsBar"></div>
+  <div class="suno-player">
+    <div id="sunoFrameBox"><div class="suno-empty">Elige una canción de la lista</div></div>
+  </div>
+  <p style="text-align:left; margin:0.2rem 0 0;">Toca una canción para abrirla (número de reproducciones)</p>
+  <div class="song-list" id="sunoList"></div>
+  <p class="hint">Mantén apretada una canción para cambiarle el nombre, moverla, pasarla a otro workspace o borrarla.</p>
+  <button type="button" class="btn-suno" onclick="openAdd()">➕ Añadir canción a este workspace</button>
+  <button type="button" class="btn-secondary" onclick="openWsEditor()">✏️ Nombres de los workspaces</button>
+  <button onclick="goHome()" class="btn-outline">Volver a inicio</button>
+</div>
+
 <!-- Añadir canción de Suno -->
 <div id="addModal" class="install-overlay hidden" onclick="if (event.target === this) closeAdd()">
   <div class="install-card">
-    <h2 style="color:#a78bfa">➕ Añadir canción de Suno</h2>
+    <h2 class="suno-h">➕ Añadir canción de Suno</h2>
+    <p id="addWsName" class="hint" style="text-align:center"></p>
     <label for="addLink" style="margin-top:0.4rem">Enlace</label>
     <input type="url" id="addLink" placeholder="https://suno.com/song/…" autocomplete="off">
     <label for="addName">Nombre (opcional)</label>
     <input type="text" id="addName" placeholder="Cómo quieres que se llame" autocomplete="off">
     <div id="addMsg" class="add-msg hidden"></div>
-    <button type="button" style="background:#6d28d9" onclick="addSong()">Añadir</button>
+    <button type="button" class="btn-suno" onclick="addSong()">Añadir</button>
     <button type="button" class="btn-outline" onclick="closeAdd()">Cancelar</button>
     <p class="hint" style="margin-top:0.8rem">El enlace tiene que ser el largo, el que empieza por <b>suno.com/song/…</b> Si tienes uno corto (<b>suno.com/s/…</b>), ábrelo en el navegador, espera a que cargue la canción y copia la dirección de arriba.</p>
   </div>
@@ -187,7 +199,7 @@
 <!-- Opciones de una canción de Suno -->
 <div id="songMenu" class="install-overlay hidden" onclick="if (event.target === this) closeSongMenu()">
   <div class="install-card">
-    <h2 style="color:#a78bfa">🟣 Canción</h2>
+    <h2 class="suno-h">🟣 Canción</h2>
     <label for="menuName" style="margin-top:0.4rem">Nombre</label>
     <input type="text" id="menuName" autocomplete="off">
     <button type="button" onclick="saveSongName()">Guardar nombre</button>
@@ -195,9 +207,23 @@
       <button type="button" class="btn-secondary" onclick="moveSong(-1)">⬆ Subir</button>
       <button type="button" class="btn-secondary" onclick="moveSong(1)">⬇ Bajar</button>
     </div>
-    <button type="button" id="openSunoBtn" class="btn-secondary" onclick="openInSuno()">Abrir en Suno</button>
+    <label for="menuWs">Pasar a otro workspace</label>
+    <select id="menuWs" onchange="moveToWs(+this.value)"></select>
+    <button type="button" class="btn-secondary" onclick="openInSuno()">Abrir en Suno</button>
     <button type="button" id="deleteBtn" class="btn-danger" onclick="deleteSong()">🗑 Borrar</button>
     <button type="button" class="btn-outline" onclick="closeSongMenu()">Cerrar</button>
+  </div>
+</div>
+
+<!-- Nombres de los workspaces -->
+<div id="wsModal" class="install-overlay hidden" onclick="if (event.target === this) closeWsEditor()">
+  <div class="install-card">
+    <h2 class="suno-h">✏️ Workspaces de Suno</h2>
+    <p class="hint" style="text-align:center">Ponles el mismo nombre que tienen en Suno.</p>
+    <div id="wsEditList"></div>
+    <button type="button" class="btn-secondary" onclick="addWs()">➕ Añadir workspace</button>
+    <button type="button" onclick="saveWsNames()">Guardar</button>
+    <button type="button" class="btn-outline" onclick="closeWsEditor()">Cancelar</button>
   </div>
 </div>
 
@@ -214,35 +240,52 @@
 <audio id="audio" preload="metadata"></audio>
 
 <script>
-/* ---------- MIS CANCIONES (MP3 descargados, en la carpeta musica/) ----------
-   file: nombre del archivo dentro de musica/ · title: nombre que se ve
+/* ---------- SECCIONES DE AUDIOS PROPIOS (archivos en la carpeta musica/) ----------
+   Para añadir una sección nueva (p. ej. vídeos u otro libro), añadir un objeto aquí.
+   file: ruta dentro de musica/ · title: nombre que se ve
    suno (opcional): identificador de la canción en Suno, solo para mostrar su portada */
-const MP3_SONGS = [
+const SECTIONS = [
+  { key: 'canciones', title: 'Canciones del libro', icon: '🎵', items: [
+    { file: 'canciones/Práctica Integral de Vida (versión 1).mp3', title: 'Práctica Integral de Vida (versión 1)' },
+    { file: 'canciones/El Juego Interior del Tenis (Bote y Golpe).mp3', title: 'El Juego Interior del Tenis (Bote y Golpe)', suno: 'b9a93f98-044f-4aba-b800-9be0c957eab0' },
+    { file: 'canciones/Iron John (El Hombre del Fondo del Pantano).mp3', title: 'Iron John (El Hombre del Fondo del Pantano)' },
+    { file: 'canciones/Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre).mp3', title: 'Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre)' }
+  ] },
+  { key: 'resumen', title: 'Resumen del libro', icon: '📖', items: [
+    { file: 'resumen/La practica integral de vida (Resumen libro).m4a', title: 'La práctica integral de vida (Resumen del libro)' }
+  ] }
 ];
 
-/* ---------- CANCIONES DE SUNO DE PARTIDA ---------- */
+/* ---------- SUNO: WORKSPACES DE PARTIDA ---------- */
 // id = lo que va tras suno.com/song/
-const DEFAULT_SUNO = [
-  { id: 'b9a93f98-044f-4aba-b800-9be0c957eab0', title: 'El juego interior del tenis (Bote y golpe)' }
+const DEFAULT_WS = [
+  { name: 'Workspace 1', songs: [{ id: 'b9a93f98-044f-4aba-b800-9be0c957eab0', title: 'El juego interior del tenis (Bote y golpe)', plays: 0 }] },
+  { name: 'Workspace 2', songs: [] },
+  { name: 'Workspace 3', songs: [] },
+  { name: 'Workspace 4', songs: [] }
 ];
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const sunoCover = id => id ? `https://cdn2.suno.ai/image_${id}.jpeg` : null;
 const sunoEmbed = id => `https://suno.com/embed/${id}`;
-const mp3Url = s => 'musica/' + encodeURIComponent(s.file);
+const fileUrl = s => 'musica/' + s.file.split('/').map(encodeURIComponent).join('/');
 
 /* ---------- DATOS GUARDADOS ---------- */
 function load(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? def : v; } catch (e) { return def; } }
 function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
 
-let mp3Plays = load('mireproductor-mp3-reproducciones', {});   // { archivo: N }
-let sunoSongs = load('mireproductor-suno', null) || DEFAULT_SUNO.map(s => ({ ...s, plays: 0 }));
+let plays = load('mireproductor-reproducciones', {});   // { 'canciones/archivo.mp3': N }
+let workspaces = load('mireproductor-suno-ws', null);
+if (!workspaces) {
+  workspaces = JSON.parse(JSON.stringify(DEFAULT_WS));
+  // v1.0 guardaba una sola lista de Suno: pasa al primer workspace
+  const old = load('mireproductor-suno', null);
+  if (Array.isArray(old)) workspaces[0].songs = old;
+}
+let wsIndex = Math.min(load('mireproductor-suno-ws-actual', 0), workspaces.length - 1);
 let modes = load('mireproductor-modos', { repeat: false, shuffle: false });
 let volume = load('mireproductor-volumen', 80);
-let current = load('mireproductor-actual', MP3_SONGS.length ? 0 : -1);
-if (current >= MP3_SONGS.length) current = MP3_SONGS.length ? 0 : -1;
-let sunoCurrent = -1;
-const saveSuno = () => save('mireproductor-suno', sunoSongs);
+const saveWs = () => save('mireproductor-suno-ws', workspaces);
 
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function thumbHtml(art) {
@@ -250,23 +293,37 @@ function thumbHtml(art) {
     ? `<img class="song-thumb" src="${esc(art)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;song-thumb&quot;>🎵</span>'">`
     : '<span class="song-thumb">🎵</span>';
 }
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 
-/* ---------- PESTAÑAS ---------- */
-let tab = load('mireproductor-pestana', 'mp3');
-function showTab(t) {
-  tab = t;
-  save('mireproductor-pestana', t);
-  document.getElementById('tabMp3').classList.toggle('active', t === 'mp3');
-  document.getElementById('tabSuno').classList.toggle('active', t === 'suno');
-  document.getElementById('paneMp3').classList.toggle('hidden', t !== 'mp3');
-  document.getElementById('paneSuno').classList.toggle('hidden', t !== 'suno');
+/* ---------- PANTALLAS ---------- */
+const SCREENS = ['stepHome', 'stepSection', 'stepSuno'];
+let screen = 'stepHome';
+function showScreen(id) {
+  screen = id;
+  SCREENS.forEach(s => document.getElementById(s).classList.toggle('hidden', s !== id));
+  window.scrollTo(0, 0);
+}
+function goHome() { renderHome(); showScreen('stepHome'); }
+
+function renderHome() {
+  document.getElementById('sectionButtons').innerHTML = SECTIONS.map(s =>
+    `<button type="button" class="section-btn" onclick="openSection('${s.key}')"><span class="s-icon">${s.icon}</span><span class="s-text">${esc(s.title)}<span class="s-count">${plural(s.items.length, 'audio', 'audios')}</span></span></button>`
+  ).join('');
+  const total = workspaces.reduce((n, w) => n + w.songs.length, 0);
+  document.getElementById('sunoCount').textContent = plural(workspaces.length, 'workspace', 'workspaces') + ' · ' + plural(total, 'canción', 'canciones');
+  const np = document.getElementById('nowPlayingHome');
+  const s = playingSection && sectionOf(playingSection).items[current];
+  if (s && !audio.paused) { np.textContent = '🔊 Sonando: ' + s.title; np.classList.remove('hidden'); }
+  else np.classList.add('hidden');
 }
 
-/* ---------- REPRODUCTOR DE MP3 ---------- */
+/* ---------- REPRODUCTOR DE AUDIOS PROPIOS ---------- */
 const audio = document.getElementById('audio');
-let countedThisPlay = false;
-let seeking = false;
-let shuffleHistory = [];
+const sectionOf = key => SECTIONS.find(s => s.key === key) || SECTIONS[0];
+let viewSection = SECTIONS[0].key;   // la sección que se ve
+let playingSection = null;           // la sección de la que suena el audio
+let current = -1;                    // índice del audio que suena (en playingSection)
+let countedThisPlay = false, seeking = false, shuffleHistory = [];
 
 function fmt(t) {
   if (!isFinite(t) || t < 0) t = 0;
@@ -274,30 +331,56 @@ function fmt(t) {
   return m + ':' + String(s).padStart(2, '0');
 }
 
+function openSection(key) {
+  if (!key) return;
+  viewSection = key;
+  const sec = sectionOf(key);
+  document.getElementById('sectionTitle').textContent = sec.icon + ' ' + sec.title;
+  // si no suena nada de esta sección, deja preparado el primer audio
+  if (playingSection !== key && (audio.paused || !playingSection)) {
+    playingSection = key;
+    current = load('mireproductor-actual-' + key, 0);
+    if (current >= sec.items.length) current = 0;
+    if (sec.items.length) { audio.src = fileUrl(sec.items[current]); audio.volume = volume / 100; }
+    document.getElementById('seek').value = 0;
+    document.getElementById('tCur').textContent = '0:00';
+    document.getElementById('tDur').textContent = '0:00';
+  }
+  if (playingSection !== key) {   // suena otra sección: esta se ve en cero
+    document.getElementById('seek').value = 0;
+    document.getElementById('tCur').textContent = '0:00';
+    document.getElementById('tDur').textContent = '0:00';
+  }
+  paintNowPlaying(); renderList(); paintPlayBtn();
+  showScreen('stepSection');
+}
+
 function loadSong(i, autoplay) {
-  if (i < 0 || i >= MP3_SONGS.length) return;
+  const sec = sectionOf(viewSection);
+  if (i < 0 || i >= sec.items.length) return;
+  playingSection = viewSection;
   current = i;
-  save('mireproductor-actual', current);
+  save('mireproductor-actual-' + viewSection, i);
   countedThisPlay = false;
-  audio.src = mp3Url(MP3_SONGS[i]);
+  audio.src = fileUrl(sec.items[i]);
   audio.volume = volume / 100;
-  paintNowPlaying();
-  renderList();
+  paintNowPlaying(); renderList();
   if (autoplay) playAudio();
 }
 
 function playAudio() {
-  if (current < 0) { if (MP3_SONGS.length) loadSong(0, true); return; }
-  if (!audio.getAttribute('src')) { loadSong(current, true); return; }
+  if (!audio.getAttribute('src')) { loadSong(0, true); return; }
   stopSuno();   // no suenan las dos a la vez
   const p = audio.play();
   if (p && p.catch) p.catch(err => { if (err && err.name !== 'AbortError') showToast('Toca ▶ para empezar a escuchar.'); });
 }
-
-function togglePlay() { if (audio.paused) playAudio(); else audio.pause(); }
+function togglePlay() {
+  if (playingSection !== viewSection) { loadSong(0, true); return; }
+  if (audio.paused) playAudio(); else audio.pause();
+}
 
 function nextIndex(step) {
-  const n = MP3_SONGS.length;
+  const n = sectionOf(playingSection).items.length;
   if (!n) return -1;
   if (modes.shuffle && n > 1 && step > 0) {
     let r;
@@ -306,83 +389,79 @@ function nextIndex(step) {
   }
   return (current + step + n) % n;
 }
-
 function nextSong() {
-  if (!MP3_SONGS.length) return;
+  if (!playingSection) return;
+  viewSection = playingSection;
   if (modes.shuffle && current >= 0) shuffleHistory.push(current);
   loadSong(nextIndex(1), true);
 }
-
 function prevSong() {
-  if (!MP3_SONGS.length) return;
+  if (!playingSection) return;
+  viewSection = playingSection;
   // como en cualquier reproductor: si ya lleva más de 3 s, vuelve al principio
   if (audio.currentTime > 3) { audio.currentTime = 0; playAudio(); return; }
   if (modes.shuffle && shuffleHistory.length) { loadSong(shuffleHistory.pop(), true); return; }
   loadSong(nextIndex(-1), true);
 }
 
-function toggleMode(m) {
-  modes[m] = !modes[m];
-  save('mireproductor-modos', modes);
-  paintModes();
-}
+function toggleMode(m) { modes[m] = !modes[m]; save('mireproductor-modos', modes); paintModes(); }
 function paintModes() {
   document.getElementById('repeatBtn').classList.toggle('on', modes.repeat);
   document.getElementById('shuffleBtn').classList.toggle('on', modes.shuffle);
 }
-
-function setVolume(v) {
-  volume = v;
-  audio.volume = v / 100;
-  save('mireproductor-volumen', v);
-}
-
+function setVolume(v) { volume = v; audio.volume = v / 100; save('mireproductor-volumen', v); }
 function paintPlayBtn() {
-  document.getElementById('playBtn').innerHTML = audio.paused ? '<span class="ico-play"></span>' : '<span class="ico-pause"></span>';
+  const playing = !audio.paused && playingSection === viewSection;
+  document.getElementById('playBtn').innerHTML = playing ? '<span class="ico-pause"></span>' : '<span class="ico-play"></span>';
 }
 
 function paintNowPlaying() {
-  const s = MP3_SONGS[current];
+  const sec = sectionOf(viewSection);
+  const s = playingSection === viewSection ? sec.items[current] : null;
   const cover = document.getElementById('npCover');
   const empty = document.getElementById('npCoverEmpty');
-  document.getElementById('npTitle').textContent = s ? s.title : (MP3_SONGS.length ? 'Elige una canción' : 'Aún no hay canciones');
+  empty.textContent = sec.icon;
+  document.getElementById('npTitle').textContent = s ? s.title : (sec.items.length ? 'Elige un audio' : 'Aún no hay audios');
   const src = s && sunoCover(s.suno);
   if (src) {
     cover.onload = () => { cover.classList.remove('hidden'); empty.classList.add('hidden'); };
     cover.onerror = () => { cover.classList.add('hidden'); empty.classList.remove('hidden'); };
     cover.src = src;
-  } else {
-    cover.classList.add('hidden'); empty.classList.remove('hidden');
-  }
+  } else { cover.classList.add('hidden'); empty.classList.remove('hidden'); }
   updateMediaSession();
 }
 
 function renderList() {
+  const sec = sectionOf(viewSection);
   const box = document.getElementById('songList');
-  if (!MP3_SONGS.length) { box.innerHTML = '<div class="empty-list">Aún no hay canciones descargadas.<br>Pásaselas a Claude y las añade.</div>'; return; }
-  box.innerHTML = MP3_SONGS.map((s, i) => {
-    const icon = i === current && !audio.paused ? '🔊 ' : '';
-    return `<div class="song-item${i === current ? ' selected' : ''}" data-i="${i}">${thumbHtml(sunoCover(s.suno))}<span class="song-title">${icon}${esc(s.title)}</span><span class="song-plays">(${mp3Plays[s.file] || 0})</span></div>`;
+  if (!sec.items.length) { box.innerHTML = '<div class="empty-list">Aún no hay audios en esta sección.</div>'; return; }
+  const here = playingSection === viewSection;
+  box.innerHTML = sec.items.map((s, i) => {
+    const sel = here && i === current;
+    const icon = sel && !audio.paused ? '🔊 ' : '';
+    return `<div class="song-item${sel ? ' selected' : ''}" data-i="${i}">${thumbHtml(sunoCover(s.suno))}<span class="song-title">${icon}${esc(s.title)}</span><span class="song-plays">(${plays[s.file] || 0})</span></div>`;
   }).join('');
 }
 document.getElementById('songList').addEventListener('click', e => {
   const it = e.target.closest('.song-item'); if (!it) return;
   const i = +it.dataset.i;
-  if (i === current && audio.getAttribute('src')) togglePlay(); else loadSong(i, true);
+  if (playingSection === viewSection && i === current && audio.getAttribute('src')) togglePlay(); else loadSong(i, true);
 });
 
 audio.addEventListener('play', () => { paintPlayBtn(); renderList(); });
 audio.addEventListener('pause', () => { paintPlayBtn(); renderList(); });
-audio.addEventListener('loadedmetadata', () => { document.getElementById('tDur').textContent = fmt(audio.duration); });
+audio.addEventListener('loadedmetadata', () => { if (playingSection === viewSection) document.getElementById('tDur').textContent = fmt(audio.duration); });
 audio.addEventListener('timeupdate', () => {
-  if (!seeking && audio.duration) document.getElementById('seek').value = Math.round(audio.currentTime / audio.duration * 1000);
-  document.getElementById('tCur').textContent = fmt(audio.currentTime);
-  // cuenta una reproducción cuando la canción lleva 30 s sonando
-  const s = MP3_SONGS[current];
+  if (playingSection === viewSection) {
+    if (!seeking && audio.duration) document.getElementById('seek').value = Math.round(audio.currentTime / audio.duration * 1000);
+    document.getElementById('tCur').textContent = fmt(audio.currentTime);
+  }
+  // cuenta una reproducción cuando lleva 30 s sonando
+  const s = playingSection && sectionOf(playingSection).items[current];
   if (!countedThisPlay && audio.currentTime >= 30 && s) {
     countedThisPlay = true;
-    mp3Plays[s.file] = (mp3Plays[s.file] || 0) + 1;
-    save('mireproductor-mp3-reproducciones', mp3Plays);
+    plays[s.file] = (plays[s.file] || 0) + 1;
+    save('mireproductor-reproducciones', plays);
     renderList();
   }
   if ('mediaSession' in navigator && navigator.mediaSession.setPositionState && audio.duration) {
@@ -394,23 +473,28 @@ audio.addEventListener('ended', () => {
   else nextSong();
 });
 audio.addEventListener('error', () => {
-  const s = MP3_SONGS[current];
+  const s = playingSection && sectionOf(playingSection).items[current];
   if (s && audio.getAttribute('src')) showToast('No se pudo cargar «' + s.title + '».');
 });
 
 const seek = document.getElementById('seek');
 seek.addEventListener('input', () => { seeking = true; if (audio.duration) document.getElementById('tCur').textContent = fmt(seek.value / 1000 * audio.duration); });
-seek.addEventListener('change', () => { if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; seeking = false; });
+seek.addEventListener('change', () => {
+  if (playingSection !== viewSection) { loadSong(0, false); seeking = false; return; }
+  if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration;
+  seeking = false;
+});
 
 /* Controles en la pantalla de bloqueo y en la notificación del móvil */
 function updateMediaSession() {
   if (!('mediaSession' in navigator)) return;
-  const s = MP3_SONGS[current];
+  const sec = playingSection && sectionOf(playingSection);
+  const s = sec && sec.items[current];
   if (!s) return;
   const art = sunoCover(s.suno);
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: s.title, artist: 'Mi Reproductor Web',
+      title: s.title, artist: 'Mi Reproductor Web', album: sec.title,
       artwork: art ? [{ src: art, sizes: '400x400', type: 'image/jpeg' }] : []
     });
   } catch (e) {}
@@ -427,31 +511,48 @@ if ('mediaSession' in navigator) {
   set('seekforward', d => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((d && d.seekOffset) || 10)); });
 }
 
-/* ---------- PESTAÑA SUNO (su propio reproductor incrustado) ---------- */
+/* ---------- SUNO (workspaces + su reproductor incrustado) ---------- */
+let sunoCurrent = -1;   // índice de la canción abierta en el workspace actual
+const wsSongs = () => workspaces[wsIndex].songs;
+
+function openSunoScreen() { renderWsBar(); renderSunoList(); showScreen('stepSuno'); }
+
+function renderWsBar() {
+  document.getElementById('wsBar').innerHTML = workspaces.map((w, i) =>
+    `<button type="button" class="${i === wsIndex ? 'active' : ''}" onclick="selectWs(${i})">${esc(w.name)} (${w.songs.length})</button>`
+  ).join('');
+}
+function selectWs(i) {
+  if (i === wsIndex) return;
+  stopSuno();
+  wsIndex = i;
+  save('mireproductor-suno-ws-actual', i);
+  renderWsBar(); renderSunoList();
+}
+
 function openSuno(i) {
-  const s = sunoSongs[i];
+  const s = wsSongs()[i];
   if (!s) return;
   audio.pause();   // no suenan las dos a la vez
   sunoCurrent = i;
   s.plays = (s.plays || 0) + 1;
-  saveSuno();
+  saveWs();
   document.getElementById('sunoFrameBox').innerHTML =
     `<iframe class="suno-frame" src="${esc(sunoEmbed(s.id))}" allow="autoplay; encrypted-media; fullscreen" title="${esc(s.title)}"></iframe>`;
-  document.getElementById('sunoTitle').textContent = s.title;
   renderSunoList();
 }
 function stopSuno() {
   if (sunoCurrent < 0) return;
   sunoCurrent = -1;
   document.getElementById('sunoFrameBox').innerHTML = '<div class="suno-empty">Elige una canción de la lista</div>';
-  document.getElementById('sunoTitle').textContent = '';
   renderSunoList();
 }
 
 function renderSunoList() {
   const box = document.getElementById('sunoList');
-  if (!sunoSongs.length) { box.innerHTML = '<div class="empty-list">Aún no tienes canciones de Suno. Añade la primera abajo.</div>'; return; }
-  box.innerHTML = sunoSongs.map((s, i) =>
+  const list = wsSongs();
+  if (!list.length) { box.innerHTML = '<div class="empty-list">Este workspace aún no tiene canciones. Añade la primera abajo.</div>'; return; }
+  box.innerHTML = list.map((s, i) =>
     `<div class="song-item${i === sunoCurrent ? ' selected' : ''}" data-i="${i}">${thumbHtml(sunoCover(s.id))}<span class="song-title">${esc(s.title)}</span><span class="song-plays">(${s.plays || 0})</span></div>`
   ).join('');
 }
@@ -481,15 +582,13 @@ function renderSunoList() {
 function openAdd() {
   document.getElementById('addLink').value = '';
   document.getElementById('addName').value = '';
+  document.getElementById('addWsName').textContent = 'En: ' + workspaces[wsIndex].name;
   setAddMsg('');
   openModal('addModal');
   setTimeout(() => document.getElementById('addLink').focus(), 50);
 }
 function closeAdd() { closeModal('addModal'); }
-function setAddMsg(t) {
-  const m = document.getElementById('addMsg');
-  m.innerHTML = t; m.className = 'add-msg err' + (t ? '' : ' hidden');
-}
+function setAddMsg(t) { const m = document.getElementById('addMsg'); m.innerHTML = t; m.classList.toggle('hidden', !t); }
 
 function addSong() {
   const link = document.getElementById('addLink').value.trim();
@@ -502,62 +601,99 @@ function addSong() {
     return;
   }
   const id = m[0].toLowerCase();
-  if (sunoSongs.some(s => s.id === id)) { setAddMsg('Esa canción ya está en tu lista.'); return; }
-  sunoSongs.push({ id, title: name || ('Canción de Suno ' + (sunoSongs.length + 1)), plays: 0 });
-  saveSuno();
+  const where = workspaces.find(w => w.songs.some(s => s.id === id));
+  if (where) { setAddMsg('Esa canción ya está en «' + esc(where.name) + '».'); return; }
+  wsSongs().push({ id, title: name || ('Canción de Suno ' + (wsSongs().length + 1)), plays: 0 });
+  saveWs();
   closeAdd();
-  renderSunoList();
-  openSuno(sunoSongs.length - 1);
+  renderWsBar();
+  openSuno(wsSongs().length - 1);
   showToast('Canción añadida.');
 }
 
 let menuIndex = -1, deleteArmed = false;
 function openSongMenu(i) {
   menuIndex = i; deleteArmed = false;
-  document.getElementById('menuName').value = sunoSongs[i].title;
+  document.getElementById('menuName').value = wsSongs()[i].title;
   document.getElementById('deleteBtn').textContent = '🗑 Borrar';
+  document.getElementById('menuWs').innerHTML = workspaces.map((w, j) => `<option value="${j}"${j === wsIndex ? ' selected' : ''}>${esc(w.name)}</option>`).join('');
   openModal('songMenu');
 }
 function closeSongMenu() { closeModal('songMenu'); }
 function saveSongName() {
   const v = document.getElementById('menuName').value.trim();
   if (!v || menuIndex < 0) return;
-  sunoSongs[menuIndex].title = v;
-  saveSuno(); renderSunoList();
-  if (menuIndex === sunoCurrent) document.getElementById('sunoTitle').textContent = v;
+  wsSongs()[menuIndex].title = v;
+  saveWs(); renderSunoList();
   closeSongMenu();
 }
 function moveSong(dir) {
-  const j = menuIndex + dir;
-  if (j < 0 || j >= sunoSongs.length) return;
-  [sunoSongs[menuIndex], sunoSongs[j]] = [sunoSongs[j], sunoSongs[menuIndex]];
+  const list = wsSongs(), j = menuIndex + dir;
+  if (j < 0 || j >= list.length) return;
+  [list[menuIndex], list[j]] = [list[j], list[menuIndex]];
   if (sunoCurrent === menuIndex) sunoCurrent = j; else if (sunoCurrent === j) sunoCurrent = menuIndex;
   menuIndex = j;
-  saveSuno(); renderSunoList();
+  saveWs(); renderSunoList();
+}
+function moveToWs(j) {
+  if (j === wsIndex || menuIndex < 0) return;
+  if (menuIndex === sunoCurrent) stopSuno(); else if (menuIndex < sunoCurrent) sunoCurrent--;
+  const [s] = wsSongs().splice(menuIndex, 1);
+  workspaces[j].songs.push(s);
+  saveWs(); renderWsBar(); renderSunoList();
+  closeSongMenu();
+  showToast('Pasada a «' + workspaces[j].name + '».');
 }
 function openInSuno() {
-  const s = sunoSongs[menuIndex];
+  const s = wsSongs()[menuIndex];
   if (s) window.open('https://suno.com/song/' + s.id, '_blank', 'noopener');
 }
 function deleteSong() {
   if (!deleteArmed) { deleteArmed = true; document.getElementById('deleteBtn').textContent = '¿Seguro? Toca otra vez para borrar'; return; }
-  if (menuIndex === sunoCurrent) stopSuno();
-  else if (menuIndex < sunoCurrent) sunoCurrent--;
-  sunoSongs.splice(menuIndex, 1);
-  saveSuno(); renderSunoList();
+  if (menuIndex === sunoCurrent) stopSuno(); else if (menuIndex < sunoCurrent) sunoCurrent--;
+  wsSongs().splice(menuIndex, 1);
+  saveWs(); renderWsBar(); renderSunoList();
   closeSongMenu();
   showToast('Canción borrada.');
 }
 
+/* Nombres de los workspaces */
+let wsDraft = [];
+function openWsEditor() {
+  wsDraft = workspaces.map(w => ({ name: w.name, n: w.songs.length, orig: w }));
+  renderWsEditor();
+  openModal('wsModal');
+}
+function renderWsEditor() {
+  document.getElementById('wsEditList').innerHTML = wsDraft.map((w, i) =>
+    `<div class="ws-edit-row"><input type="text" value="${esc(w.name)}" oninput="wsDraft[${i}].name=this.value" aria-label="Nombre del workspace ${i + 1}">` +
+    (w.n ? '' : `<button type="button" class="btn-danger" onclick="wsDraft.splice(${i},1);renderWsEditor()" aria-label="Quitar">🗑</button>`) + '</div>'
+  ).join('') + '<p class="hint">Solo se pueden quitar los workspaces vacíos.</p>';
+}
+function addWs() { wsDraft.push({ name: 'Workspace ' + (wsDraft.length + 1), n: 0, orig: null }); renderWsEditor(); }
+function closeWsEditor() { closeModal('wsModal'); }
+function saveWsNames() {
+  if (!wsDraft.length) { showToast('Tiene que quedar al menos un workspace.'); return; }
+  const cur = workspaces[wsIndex];
+  workspaces = wsDraft.map((d, i) => ({ name: d.name.trim() || ('Workspace ' + (i + 1)), songs: d.orig ? d.orig.songs : [] }));
+  const ni = wsDraft.findIndex(d => d.orig === cur);
+  if (ni < 0) stopSuno();
+  wsIndex = ni < 0 ? 0 : ni;
+  save('mireproductor-suno-ws-actual', wsIndex);
+  saveWs(); renderWsBar(); renderSunoList();
+  closeWsEditor();
+}
+
 /* ---------- VENTANAS Y BOTÓN ATRÁS ---------- */
-const MODALS = ['addModal', 'songMenu', 'installModal'];
+const MODALS = ['addModal', 'songMenu', 'wsModal', 'installModal'];
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 function pushBackTrap() { try { history.pushState({ trap: true }, ''); } catch (e) {} }
 window.addEventListener('popstate', () => {
-  // atrás cierra la ventana abierta; en la pantalla principal no sale de la app
+  // atrás: cierra la ventana abierta; si no hay, vuelve a inicio; en inicio no sale de la app
   const open = MODALS.find(id => !document.getElementById(id).classList.contains('hidden'));
   if (open) closeModal(open);
+  else if (screen !== 'stepHome') goHome();
   pushBackTrap();
 });
 pushBackTrap();
@@ -572,7 +708,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.0', exported: new Date().toISOString(), data: { sunoSongs, mp3Plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.1', exported: new Date().toISOString(), data: { workspaces, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
@@ -600,15 +736,20 @@ function importData(input) {
       if (d.app !== 'mireproductor' || !d.data) throw new Error('formato');
       // se fusiona: lo nuevo se añade; en lo repetido se queda el número mayor de reproducciones
       let added = 0;
-      (d.data.sunoSongs || []).forEach(s => {
-        if (!s.id) return;
-        const same = sunoSongs.find(x => x.id === s.id);
-        if (same) same.plays = Math.max(same.plays || 0, s.plays || 0);
-        else { sunoSongs.push({ id: s.id, title: s.title || 'Canción de Suno', plays: s.plays || 0 }); added++; }
+      const incoming = d.data.workspaces || (d.data.sunoSongs ? [{ name: workspaces[0].name, songs: d.data.sunoSongs }] : []);
+      incoming.forEach(w => {
+        let target = workspaces.find(x => x.name === w.name);
+        if (!target) { target = { name: w.name || 'Workspace', songs: [] }; workspaces.push(target); }
+        (w.songs || []).forEach(s => {
+          if (!s.id) return;
+          const same = workspaces.flatMap(x => x.songs).find(x => x.id === s.id);
+          if (same) same.plays = Math.max(same.plays || 0, s.plays || 0);
+          else { target.songs.push({ id: s.id, title: s.title || 'Canción de Suno', plays: s.plays || 0 }); added++; }
+        });
       });
-      Object.entries(d.data.mp3Plays || {}).forEach(([k, v]) => { mp3Plays[k] = Math.max(mp3Plays[k] || 0, v || 0); });
-      saveSuno(); save('mireproductor-mp3-reproducciones', mp3Plays);
-      renderSunoList(); renderList();
+      Object.entries(d.data.plays || d.data.mp3Plays || {}).forEach(([k, v]) => { plays[k] = Math.max(plays[k] || 0, v || 0); });
+      saveWs(); save('mireproductor-reproducciones', plays);
+      renderHome(); renderWsBar(); renderSunoList(); renderList();
       showToast('Copia recuperada: ' + added + ' canciones de Suno nuevas.');
     } catch (e) {
       showToast('Ese archivo no es una copia de Mi Reproductor Web.');
@@ -622,12 +763,9 @@ function importData(input) {
 document.getElementById('vol').value = volume;
 audio.volume = volume / 100;
 paintModes();
-renderList();
-renderSunoList();
-if (current >= 0) audio.src = mp3Url(MP3_SONGS[current]);
-paintNowPlaying();
-paintPlayBtn();
-showTab(tab);
+audio.addEventListener('play', renderHome);
+audio.addEventListener('pause', renderHome);
+renderHome();
 
 /* ---------- INSTALAR (PWA) ---------- */
 function drawIcon(size) {
