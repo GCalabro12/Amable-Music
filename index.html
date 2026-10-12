@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Reproductor">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
+<title>Mi Reproductor Web v1.0</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+  .card { background: #1e293b; padding: 1.8rem; border-radius: 1rem; width: 100%; max-width: 480px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); text-align: center; }
+  h1 { color: #38bdf8; margin-top: 0; font-size: 1.5rem; }
+  .subtitle-author { font-size: 0.5em; font-weight: 400; color: #94a3b8; display: inline-block; margin-top: 0.3rem; }
+  h2 { color: #38bdf8; font-size: 1.1rem; margin: 1.2rem 0 0.4rem; text-align: left; }
+  p, label { color: #94a3b8; font-size: 0.9rem; }
+  label { display: block; text-align: left; margin: 1rem 0 0.3rem; font-weight: 600; }
+  input[type="text"], input[type="url"] {
+    width: 100%; padding: 0.7rem; border-radius: 0.5rem; border: 1px solid #334155;
+    background: #0f172a; color: #fff; font-size: 0.9rem; font-family: inherit;
+  }
+  button { background: #0284c7; color: white; border: none; padding: 0.75rem 1.2rem; border-radius: 0.5rem; cursor: pointer; font-weight: 700; width: 100%; font-size: 1rem; margin-top: 1.2rem; transition: background 0.2s; }
+  button:hover { background: #0369a1; }
+  .btn-secondary { background: #475569; }
+  .btn-secondary:hover { background: #334155; }
+  .btn-outline { background: transparent; border: 1px solid #475569; color: #94a3b8; }
+  .btn-outline:hover { background: #334155; color: #fff; }
+  .btn-danger { background: #b91c1c; }
+  .btn-danger:hover { background: #991b1b; }
+  .hidden { display: none !important; }
+  .hint { font-size: 0.78rem; color: #64748b; margin-top: 0.2rem; text-align: left; }
+
+  /* Pestañas */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.2rem 0 1rem; }
+  .tabs button { margin: 0; padding: 0.6rem 0.4rem; font-size: 0.95rem; background: #334155; color: #cbd5e1; }
+  .tabs button.active { background: #0284c7; color: #fff; }
+  .tabs button.active.suno { background: #6d28d9; }
+
+  /* Reproductor */
+  .player { background: rgba(148,163,184,0.07); border: 1px solid #334155; border-radius: 0.8rem; padding: 1rem; margin: 0.4rem 0 1rem; }
+  .cover { width: 170px; height: 170px; object-fit: cover; border-radius: 0.8rem; border: 2px solid #334155; margin: 0.2rem auto 0.7rem; display: block; background: #0f172a; }
+  .cover.empty { display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+  .np-title { font-size: 1.25rem; font-weight: 800; color: #e2e8f0; margin: 0.2rem 0 0.6rem; min-height: 1.6rem; line-height: 1.3; }
+  .seek-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .seek-row input[type=range] { flex: 1; }
+  input[type=range] { accent-color: #38bdf8; }
+  .transport { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 0.5rem; margin: 0.8rem 0 0.4rem; }
+  .transport button { margin: 0; padding: 0.75rem 0; font-size: 1.6rem; line-height: 1; border-radius: 0.6rem; }
+  .ico-pause { display: inline-block; width: 1.15rem; height: 1.6rem; border-left: 0.42rem solid currentColor; border-right: 0.42rem solid currentColor; box-sizing: border-box; vertical-align: middle; }
+  .ico-play { display: inline-block; width: 0; height: 0; border-top: 0.85rem solid transparent; border-bottom: 0.85rem solid transparent; border-left: 1.4rem solid currentColor; vertical-align: middle; margin-left: 0.25rem; }
+  .prev-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .prev-row button { margin: 0.3rem 0; }
+  .toggle-btn.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .toggle-btn.on::before { content: '✓ '; }
+  .vol-box { text-align: left; background: rgba(148, 163, 184, 0.08); border: 1px solid #334155; border-radius: 0.6rem; padding: 0.7rem 0.9rem; margin: 0.6rem 0 0.4rem; }
+  .vol-box label { display: block; font-size: 0.9rem; margin: 0 0 0.3rem; }
+  .vol-box input[type=range] { width: 100%; }
+
+  /* Reproductor de Suno (incrustado) */
+  .suno-player { background: rgba(109,40,217,0.08); border: 1px solid #4c1d95; border-radius: 0.8rem; padding: 0.8rem; margin: 0.4rem 0 1rem; }
+  .suno-frame { width: 100%; height: 340px; border: 0; border-radius: 0.6rem; background: #000; display: block; }
+  .suno-empty { color: #a78bfa; font-size: 0.95rem; padding: 2.5rem 0.5rem; }
+  .suno-player .np-title { color: #c4b5fd; margin: 0.6rem 0 0.2rem; font-size: 1.05rem; }
+
+  /* Lista de canciones */
+  .song-list { text-align: left; margin-top: 0.8rem; }
+  .song-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border-radius: 0.5rem; border: 1px solid #334155; margin-bottom: 0.5rem; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .song-item:hover { background: #334155; }
+  .song-item.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+  #sunoList .song-item.selected { border-color: #a78bfa; background: rgba(167, 139, 250, 0.12); }
+  .song-thumb { flex-shrink: 0; width: 44px; height: 44px; object-fit: cover; border-radius: 0.35rem; border: 1px solid #334155; background: #0f172a; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+  .song-title { font-size: 0.9rem; color: #e2e8f0; }
+  .song-item.selected .song-title { color: #38bdf8; font-weight: 700; }
+  #sunoList .song-item.selected .song-title { color: #c4b5fd; }
+  .song-plays { margin-left: auto; padding-left: 0.5rem; color: #94a3b8; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .empty-list { color: #64748b; font-size: 0.9rem; text-align: center; padding: 1rem 0; }
+
+  .backup-box { margin-top: 1rem; text-align: left; }
+  .backup-box summary { cursor: pointer; color: #94a3b8; font-size: 0.9rem; font-weight: 600; padding: 0.3rem 0; }
+  .backup-box .btn-outline { margin-top: 0.5rem; }
+
+  /* Ventanas */
+  .install-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.78); display: flex; align-items: center; justify-content: center; z-index: 1100; padding: 1.2rem; }
+  .install-card { background: #1e293b; border-radius: 1rem; padding: 1.5rem 1.3rem; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto; }
+  .install-card h2 { margin: 0.2rem 0 0.4rem; color: #38bdf8; text-align: center; }
+  .install-card p { color: #cbd5e1; font-size: 0.95rem; line-height: 1.45; margin: 0 0 0.6rem; }
+  .install-card p.hint { color: #64748b; font-size: 0.8rem; }
+  .install-icon { width: 76px; height: 76px; border-radius: 18px; }
+  .add-msg { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 0.5rem; font-size: 0.85rem; text-align: left; line-height: 1.45; }
+  .add-msg.err { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .move-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .move-row button { margin-top: 0.6rem; }
+
+  .app-toast { position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    background: #334155; color: #f8fafc; padding: 0.7rem 1rem; border-radius: 0.6rem; font-size: 0.9rem; max-width: 90vw;
+    text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.45); opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 1200; }
+  .app-toast.show { opacity: 1; }
+  @media (max-width: 420px) { body { padding: 10px; } .card { padding: 1.2rem 1rem; } }
+</style>
+</head>
+<body>
+
+<div class="card" id="step1">
+  <h1>🎵 Mi Reproductor Web<br><span class="subtitle-author">v1.0</span></h1>
+
+  <div class="tabs">
+    <button type="button" id="tabMp3" class="active" onclick="showTab('mp3')">🎵 Mis canciones</button>
+    <button type="button" id="tabSuno" class="suno" onclick="showTab('suno')">🟣 Suno</button>
+  </div>
+
+  <!-- Pestaña 1: canciones descargadas (MP3) -->
+  <div id="paneMp3">
+    <div class="player">
+      <img id="npCover" class="cover hidden" alt="">
+      <div id="npCoverEmpty" class="cover empty">🎵</div>
+      <div class="np-title" id="npTitle">Elige una canción</div>
+      <div class="seek-row">
+        <span id="tCur">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Posición de la canción">
+        <span id="tDur">0:00</span>
+      </div>
+      <div class="transport">
+        <button type="button" class="btn-secondary" onclick="prevSong()" title="Anterior" aria-label="Canción anterior">⬅</button>
+        <button type="button" id="playBtn" onclick="togglePlay()" title="Reproducir / pausar" aria-label="Reproducir o pausar"><span class="ico-play"></span></button>
+        <button type="button" class="btn-secondary" onclick="nextSong()" title="Siguiente" aria-label="Canción siguiente">➡</button>
+      </div>
+      <div class="prev-row">
+        <button type="button" id="repeatBtn" class="btn-secondary toggle-btn" onclick="toggleMode('repeat')">Repetir</button>
+        <button type="button" id="shuffleBtn" class="btn-secondary toggle-btn" onclick="toggleMode('shuffle')">Aleatorio</button>
+      </div>
+      <div class="vol-box">
+        <label for="vol">🔊 Volumen</label>
+        <input type="range" id="vol" min="0" max="100" step="1" value="80" oninput="setVolume(+this.value)">
+      </div>
+    </div>
+
+    <h2>🎶 Mis canciones</h2>
+    <p style="text-align:left; margin:0.2rem 0 0;">Toca una canción para escucharla (número de reproducciones)</p>
+    <div class="song-list" id="songList"></div>
+    <p class="hint">Siguen sonando con la pantalla apagada y se controlan desde la pantalla de bloqueo.</p>
+  </div>
+
+  <!-- Pestaña 2: reproductor de Suno -->
+  <div id="paneSuno" class="hidden">
+    <div class="suno-player">
+      <div id="sunoFrameBox"><div class="suno-empty">Elige una canción de la lista</div></div>
+      <div class="np-title" id="sunoTitle"></div>
+    </div>
+    <h2 style="color:#a78bfa">🟣 Canciones de Suno</h2>
+    <p style="text-align:left; margin:0.2rem 0 0;">Toca una canción para abrirla (número de reproducciones)</p>
+    <div class="song-list" id="sunoList"></div>
+    <p class="hint">Mantén apretada una canción para cambiarle el nombre, moverla o borrarla.</p>
+    <button type="button" style="background:#6d28d9" onclick="openAdd()">➕ Añadir canción de Suno</button>
+  </div>
+
+  <button id="installBtnHome" class="btn-outline hidden" onclick="doInstall()">📲 Instalar la app</button>
+  <details class="backup-box">
+    <summary>💾 Copia de seguridad de mis datos</summary>
+    <p class="hint">Guarda en un archivo tus enlaces de Suno, los nombres y las reproducciones, para recuperarlos en otro móvil.</p>
+    <button type="button" class="btn-outline" onclick="exportData()">⬇️ Guardar copia en un archivo</button>
+    <button type="button" class="btn-outline" onclick="document.getElementById('importFile').click()">⬆️ Recuperar desde un archivo</button>
+    <p class="hint">Si no encuentras la copia, busca en el móvil o en Windows: <b>mi-reproductor-datos</b></p>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)">
+  </details>
+</div>
+
+<!-- Añadir canción de Suno -->
+<div id="addModal" class="install-overlay hidden" onclick="if (event.target === this) closeAdd()">
+  <div class="install-card">
+    <h2 style="color:#a78bfa">➕ Añadir canción de Suno</h2>
+    <label for="addLink" style="margin-top:0.4rem">Enlace</label>
+    <input type="url" id="addLink" placeholder="https://suno.com/song/…" autocomplete="off">
+    <label for="addName">Nombre (opcional)</label>
+    <input type="text" id="addName" placeholder="Cómo quieres que se llame" autocomplete="off">
+    <div id="addMsg" class="add-msg hidden"></div>
+    <button type="button" style="background:#6d28d9" onclick="addSong()">Añadir</button>
+    <button type="button" class="btn-outline" onclick="closeAdd()">Cancelar</button>
+    <p class="hint" style="margin-top:0.8rem">El enlace tiene que ser el largo, el que empieza por <b>suno.com/song/…</b> Si tienes uno corto (<b>suno.com/s/…</b>), ábrelo en el navegador, espera a que cargue la canción y copia la dirección de arriba.</p>
+  </div>
+</div>
+
+<!-- Opciones de una canción de Suno -->
+<div id="songMenu" class="install-overlay hidden" onclick="if (event.target === this) closeSongMenu()">
+  <div class="install-card">
+    <h2 style="color:#a78bfa">🟣 Canción</h2>
+    <label for="menuName" style="margin-top:0.4rem">Nombre</label>
+    <input type="text" id="menuName" autocomplete="off">
+    <button type="button" onclick="saveSongName()">Guardar nombre</button>
+    <div class="move-row">
+      <button type="button" class="btn-secondary" onclick="moveSong(-1)">⬆ Subir</button>
+      <button type="button" class="btn-secondary" onclick="moveSong(1)">⬇ Bajar</button>
+    </div>
+    <button type="button" id="openSunoBtn" class="btn-secondary" onclick="openInSuno()">Abrir en Suno</button>
+    <button type="button" id="deleteBtn" class="btn-danger" onclick="deleteSong()">🗑 Borrar</button>
+    <button type="button" class="btn-outline" onclick="closeSongMenu()">Cerrar</button>
+  </div>
+</div>
+
+<div id="installModal" class="install-overlay hidden">
+  <div class="install-card">
+    <img class="install-icon" id="installIcon" alt="">
+    <h2>📲 Instala la app</h2>
+    <p>Tenla en tu pantalla de inicio como una app más: se abre a pantalla completa, sin la barra del navegador.</p>
+    <button onclick="doInstall()">Instalar</button>
+    <button class="btn-outline" onclick="laterInstall()">Ahora no</button>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+/* ---------- MIS CANCIONES (MP3 descargados, en la carpeta musica/) ----------
+   file: nombre del archivo dentro de musica/ · title: nombre que se ve
+   suno (opcional): identificador de la canción en Suno, solo para mostrar su portada */
+const MP3_SONGS = [
+];
+
+/* ---------- CANCIONES DE SUNO DE PARTIDA ---------- */
+// id = lo que va tras suno.com/song/
+const DEFAULT_SUNO = [
+  { id: 'b9a93f98-044f-4aba-b800-9be0c957eab0', title: 'El juego interior del tenis (Bote y golpe)' }
+];
+
+const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const sunoCover = id => id ? `https://cdn2.suno.ai/image_${id}.jpeg` : null;
+const sunoEmbed = id => `https://suno.com/embed/${id}`;
+const mp3Url = s => 'musica/' + encodeURIComponent(s.file);
+
+/* ---------- DATOS GUARDADOS ---------- */
+function load(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? def : v; } catch (e) { return def; } }
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+let mp3Plays = load('mireproductor-mp3-reproducciones', {});   // { archivo: N }
+let sunoSongs = load('mireproductor-suno', null) || DEFAULT_SUNO.map(s => ({ ...s, plays: 0 }));
+let modes = load('mireproductor-modos', { repeat: false, shuffle: false });
+let volume = load('mireproductor-volumen', 80);
+let current = load('mireproductor-actual', MP3_SONGS.length ? 0 : -1);
+if (current >= MP3_SONGS.length) current = MP3_SONGS.length ? 0 : -1;
+let sunoCurrent = -1;
+const saveSuno = () => save('mireproductor-suno', sunoSongs);
+
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function thumbHtml(art) {
+  return art
+    ? `<img class="song-thumb" src="${esc(art)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;song-thumb&quot;>🎵</span>'">`
+    : '<span class="song-thumb">🎵</span>';
+}
+
+/* ---------- PESTAÑAS ---------- */
+let tab = load('mireproductor-pestana', 'mp3');
+function showTab(t) {
+  tab = t;
+  save('mireproductor-pestana', t);
+  document.getElementById('tabMp3').classList.toggle('active', t === 'mp3');
+  document.getElementById('tabSuno').classList.toggle('active', t === 'suno');
+  document.getElementById('paneMp3').classList.toggle('hidden', t !== 'mp3');
+  document.getElementById('paneSuno').classList.toggle('hidden', t !== 'suno');
+}
+
+/* ---------- REPRODUCTOR DE MP3 ---------- */
+const audio = document.getElementById('audio');
+let countedThisPlay = false;
+let seeking = false;
+let shuffleHistory = [];
+
+function fmt(t) {
+  if (!isFinite(t) || t < 0) t = 0;
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function loadSong(i, autoplay) {
+  if (i < 0 || i >= MP3_SONGS.length) return;
+  current = i;
+  save('mireproductor-actual', current);
+  countedThisPlay = false;
+  audio.src = mp3Url(MP3_SONGS[i]);
+  audio.volume = volume / 100;
+  paintNowPlaying();
+  renderList();
+  if (autoplay) playAudio();
+}
+
+function playAudio() {
+  if (current < 0) { if (MP3_SONGS.length) loadSong(0, true); return; }
+  if (!audio.getAttribute('src')) { loadSong(current, true); return; }
+  stopSuno();   // no suenan las dos a la vez
+  const p = audio.play();
+  if (p && p.catch) p.catch(err => { if (err && err.name !== 'AbortError') showToast('Toca ▶ para empezar a escuchar.'); });
+}
+
+function togglePlay() { if (audio.paused) playAudio(); else audio.pause(); }
+
+function nextIndex(step) {
+  const n = MP3_SONGS.length;
+  if (!n) return -1;
+  if (modes.shuffle && n > 1 && step > 0) {
+    let r;
+    do { r = Math.floor(Math.random() * n); } while (r === current);
+    return r;
+  }
+  return (current + step + n) % n;
+}
+
+function nextSong() {
+  if (!MP3_SONGS.length) return;
+  if (modes.shuffle && current >= 0) shuffleHistory.push(current);
+  loadSong(nextIndex(1), true);
+}
+
+function prevSong() {
+  if (!MP3_SONGS.length) return;
+  // como en cualquier reproductor: si ya lleva más de 3 s, vuelve al principio
+  if (audio.currentTime > 3) { audio.currentTime = 0; playAudio(); return; }
+  if (modes.shuffle && shuffleHistory.length) { loadSong(shuffleHistory.pop(), true); return; }
+  loadSong(nextIndex(-1), true);
+}
+
+function toggleMode(m) {
+  modes[m] = !modes[m];
+  save('mireproductor-modos', modes);
+  paintModes();
+}
+function paintModes() {
+  document.getElementById('repeatBtn').classList.toggle('on', modes.repeat);
+  document.getElementById('shuffleBtn').classList.toggle('on', modes.shuffle);
+}
+
+function setVolume(v) {
+  volume = v;
+  audio.volume = v / 100;
+  save('mireproductor-volumen', v);
+}
+
+function paintPlayBtn() {
+  document.getElementById('playBtn').innerHTML = audio.paused ? '<span class="ico-play"></span>' : '<span class="ico-pause"></span>';
+}
+
+function paintNowPlaying() {
+  const s = MP3_SONGS[current];
+  const cover = document.getElementById('npCover');
+  const empty = document.getElementById('npCoverEmpty');
+  document.getElementById('npTitle').textContent = s ? s.title : (MP3_SONGS.length ? 'Elige una canción' : 'Aún no hay canciones');
+  const src = s && sunoCover(s.suno);
+  if (src) {
+    cover.onload = () => { cover.classList.remove('hidden'); empty.classList.add('hidden'); };
+    cover.onerror = () => { cover.classList.add('hidden'); empty.classList.remove('hidden'); };
+    cover.src = src;
+  } else {
+    cover.classList.add('hidden'); empty.classList.remove('hidden');
+  }
+  updateMediaSession();
+}
+
+function renderList() {
+  const box = document.getElementById('songList');
+  if (!MP3_SONGS.length) { box.innerHTML = '<div class="empty-list">Aún no hay canciones descargadas.<br>Pásaselas a Claude y las añade.</div>'; return; }
+  box.innerHTML = MP3_SONGS.map((s, i) => {
+    const icon = i === current && !audio.paused ? '🔊 ' : '';
+    return `<div class="song-item${i === current ? ' selected' : ''}" data-i="${i}">${thumbHtml(sunoCover(s.suno))}<span class="song-title">${icon}${esc(s.title)}</span><span class="song-plays">(${mp3Plays[s.file] || 0})</span></div>`;
+  }).join('');
+}
+document.getElementById('songList').addEventListener('click', e => {
+  const it = e.target.closest('.song-item'); if (!it) return;
+  const i = +it.dataset.i;
+  if (i === current && audio.getAttribute('src')) togglePlay(); else loadSong(i, true);
+});
+
+audio.addEventListener('play', () => { paintPlayBtn(); renderList(); });
+audio.addEventListener('pause', () => { paintPlayBtn(); renderList(); });
+audio.addEventListener('loadedmetadata', () => { document.getElementById('tDur').textContent = fmt(audio.duration); });
+audio.addEventListener('timeupdate', () => {
+  if (!seeking && audio.duration) document.getElementById('seek').value = Math.round(audio.currentTime / audio.duration * 1000);
+  document.getElementById('tCur').textContent = fmt(audio.currentTime);
+  // cuenta una reproducción cuando la canción lleva 30 s sonando
+  const s = MP3_SONGS[current];
+  if (!countedThisPlay && audio.currentTime >= 30 && s) {
+    countedThisPlay = true;
+    mp3Plays[s.file] = (mp3Plays[s.file] || 0) + 1;
+    save('mireproductor-mp3-reproducciones', mp3Plays);
+    renderList();
+  }
+  if ('mediaSession' in navigator && navigator.mediaSession.setPositionState && audio.duration) {
+    try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch (e) {}
+  }
+});
+audio.addEventListener('ended', () => {
+  if (modes.repeat) { audio.currentTime = 0; countedThisPlay = false; playAudio(); }
+  else nextSong();
+});
+audio.addEventListener('error', () => {
+  const s = MP3_SONGS[current];
+  if (s && audio.getAttribute('src')) showToast('No se pudo cargar «' + s.title + '».');
+});
+
+const seek = document.getElementById('seek');
+seek.addEventListener('input', () => { seeking = true; if (audio.duration) document.getElementById('tCur').textContent = fmt(seek.value / 1000 * audio.duration); });
+seek.addEventListener('change', () => { if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; seeking = false; });
+
+/* Controles en la pantalla de bloqueo y en la notificación del móvil */
+function updateMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  const s = MP3_SONGS[current];
+  if (!s) return;
+  const art = sunoCover(s.suno);
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: s.title, artist: 'Mi Reproductor Web',
+      artwork: art ? [{ src: art, sizes: '400x400', type: 'image/jpeg' }] : []
+    });
+  } catch (e) {}
+}
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession;
+  const set = (a, h) => { try { ms.setActionHandler(a, h); } catch (e) {} };
+  set('play', playAudio);
+  set('pause', () => audio.pause());
+  set('previoustrack', prevSong);
+  set('nexttrack', nextSong);
+  set('seekto', d => { if (d && d.seekTime != null) audio.currentTime = d.seekTime; });
+  set('seekbackward', d => { audio.currentTime = Math.max(0, audio.currentTime - ((d && d.seekOffset) || 10)); });
+  set('seekforward', d => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((d && d.seekOffset) || 10)); });
+}
+
+/* ---------- PESTAÑA SUNO (su propio reproductor incrustado) ---------- */
+function openSuno(i) {
+  const s = sunoSongs[i];
+  if (!s) return;
+  audio.pause();   // no suenan las dos a la vez
+  sunoCurrent = i;
+  s.plays = (s.plays || 0) + 1;
+  saveSuno();
+  document.getElementById('sunoFrameBox').innerHTML =
+    `<iframe class="suno-frame" src="${esc(sunoEmbed(s.id))}" allow="autoplay; encrypted-media; fullscreen" title="${esc(s.title)}"></iframe>`;
+  document.getElementById('sunoTitle').textContent = s.title;
+  renderSunoList();
+}
+function stopSuno() {
+  if (sunoCurrent < 0) return;
+  sunoCurrent = -1;
+  document.getElementById('sunoFrameBox').innerHTML = '<div class="suno-empty">Elige una canción de la lista</div>';
+  document.getElementById('sunoTitle').textContent = '';
+  renderSunoList();
+}
+
+function renderSunoList() {
+  const box = document.getElementById('sunoList');
+  if (!sunoSongs.length) { box.innerHTML = '<div class="empty-list">Aún no tienes canciones de Suno. Añade la primera abajo.</div>'; return; }
+  box.innerHTML = sunoSongs.map((s, i) =>
+    `<div class="song-item${i === sunoCurrent ? ' selected' : ''}" data-i="${i}">${thumbHtml(sunoCover(s.id))}<span class="song-title">${esc(s.title)}</span><span class="song-plays">(${s.plays || 0})</span></div>`
+  ).join('');
+}
+
+// tocar = abrir; mantener apretado (600 ms) = opciones
+(function setupSunoTouch() {
+  const box = document.getElementById('sunoList');
+  let timer = null, longDone = false, startY = 0;
+  const itemOf = e => e.target.closest('.song-item');
+  box.addEventListener('pointerdown', e => {
+    const it = itemOf(e); if (!it) return;
+    longDone = false; startY = e.clientY;
+    timer = setTimeout(() => { longDone = true; openSongMenu(+it.dataset.i); }, 600);
+  });
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  box.addEventListener('pointermove', e => { if (Math.abs(e.clientY - startY) > 10) cancel(); });
+  box.addEventListener('pointerup', cancel);
+  box.addEventListener('pointercancel', cancel);
+  box.addEventListener('contextmenu', e => { if (itemOf(e)) e.preventDefault(); });
+  box.addEventListener('click', e => {
+    const it = itemOf(e); if (!it || longDone) return;
+    const i = +it.dataset.i;
+    if (i !== sunoCurrent) openSuno(i);
+  });
+})();
+
+function openAdd() {
+  document.getElementById('addLink').value = '';
+  document.getElementById('addName').value = '';
+  setAddMsg('');
+  openModal('addModal');
+  setTimeout(() => document.getElementById('addLink').focus(), 50);
+}
+function closeAdd() { closeModal('addModal'); }
+function setAddMsg(t) {
+  const m = document.getElementById('addMsg');
+  m.innerHTML = t; m.className = 'add-msg err' + (t ? '' : ' hidden');
+}
+
+function addSong() {
+  const link = document.getElementById('addLink').value.trim();
+  const name = document.getElementById('addName').value.trim();
+  if (!link) { setAddMsg('Pega primero el enlace de la canción.'); return; }
+  const m = link.match(UUID_RE);
+  if (!m) {
+    if (/suno\.(com|ai)\/s\//i.test(link)) setAddMsg('Este es un enlace corto de Suno y la app no puede abrirlo.<br>Ábrelo en el navegador, espera a que cargue y copia la dirección de arriba (empieza por <b>suno.com/song/…</b>). Pégala aquí.');
+    else setAddMsg('No reconozco este enlace. Tiene que ser de una canción de Suno (suno.com/song/…).');
+    return;
+  }
+  const id = m[0].toLowerCase();
+  if (sunoSongs.some(s => s.id === id)) { setAddMsg('Esa canción ya está en tu lista.'); return; }
+  sunoSongs.push({ id, title: name || ('Canción de Suno ' + (sunoSongs.length + 1)), plays: 0 });
+  saveSuno();
+  closeAdd();
+  renderSunoList();
+  openSuno(sunoSongs.length - 1);
+  showToast('Canción añadida.');
+}
+
+let menuIndex = -1, deleteArmed = false;
+function openSongMenu(i) {
+  menuIndex = i; deleteArmed = false;
+  document.getElementById('menuName').value = sunoSongs[i].title;
+  document.getElementById('deleteBtn').textContent = '🗑 Borrar';
+  openModal('songMenu');
+}
+function closeSongMenu() { closeModal('songMenu'); }
+function saveSongName() {
+  const v = document.getElementById('menuName').value.trim();
+  if (!v || menuIndex < 0) return;
+  sunoSongs[menuIndex].title = v;
+  saveSuno(); renderSunoList();
+  if (menuIndex === sunoCurrent) document.getElementById('sunoTitle').textContent = v;
+  closeSongMenu();
+}
+function moveSong(dir) {
+  const j = menuIndex + dir;
+  if (j < 0 || j >= sunoSongs.length) return;
+  [sunoSongs[menuIndex], sunoSongs[j]] = [sunoSongs[j], sunoSongs[menuIndex]];
+  if (sunoCurrent === menuIndex) sunoCurrent = j; else if (sunoCurrent === j) sunoCurrent = menuIndex;
+  menuIndex = j;
+  saveSuno(); renderSunoList();
+}
+function openInSuno() {
+  const s = sunoSongs[menuIndex];
+  if (s) window.open('https://suno.com/song/' + s.id, '_blank', 'noopener');
+}
+function deleteSong() {
+  if (!deleteArmed) { deleteArmed = true; document.getElementById('deleteBtn').textContent = '¿Seguro? Toca otra vez para borrar'; return; }
+  if (menuIndex === sunoCurrent) stopSuno();
+  else if (menuIndex < sunoCurrent) sunoCurrent--;
+  sunoSongs.splice(menuIndex, 1);
+  saveSuno(); renderSunoList();
+  closeSongMenu();
+  showToast('Canción borrada.');
+}
+
+/* ---------- VENTANAS Y BOTÓN ATRÁS ---------- */
+const MODALS = ['addModal', 'songMenu', 'installModal'];
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function pushBackTrap() { try { history.pushState({ trap: true }, ''); } catch (e) {} }
+window.addEventListener('popstate', () => {
+  // atrás cierra la ventana abierta; en la pantalla principal no sale de la app
+  const open = MODALS.find(id => !document.getElementById(id).classList.contains('hidden'));
+  if (open) closeModal(open);
+  pushBackTrap();
+});
+pushBackTrap();
+
+let toastTimer = null;
+function showToast(msg) {
+  let t = document.getElementById('appToast');
+  if (!t) { t = document.createElement('div'); t.id = 'appToast'; t.className = 'app-toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+/* ---------- COPIA DE SEGURIDAD ---------- */
+async function exportData() {
+  const data = { app: 'mireproductor', version: 'v1.0', exported: new Date().toISOString(), data: { sunoSongs, mp3Plays, modes, volume } };
+  const json = JSON.stringify(data, null, 2);
+  const d = new Date();
+  const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  try {
+    const file = new File([json], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      await navigator.share({ files: [file], title: name });
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  showToast('Copia guardada: ' + name);
+}
+
+function importData(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (d.app !== 'mireproductor' || !d.data) throw new Error('formato');
+      // se fusiona: lo nuevo se añade; en lo repetido se queda el número mayor de reproducciones
+      let added = 0;
+      (d.data.sunoSongs || []).forEach(s => {
+        if (!s.id) return;
+        const same = sunoSongs.find(x => x.id === s.id);
+        if (same) same.plays = Math.max(same.plays || 0, s.plays || 0);
+        else { sunoSongs.push({ id: s.id, title: s.title || 'Canción de Suno', plays: s.plays || 0 }); added++; }
+      });
+      Object.entries(d.data.mp3Plays || {}).forEach(([k, v]) => { mp3Plays[k] = Math.max(mp3Plays[k] || 0, v || 0); });
+      saveSuno(); save('mireproductor-mp3-reproducciones', mp3Plays);
+      renderSunoList(); renderList();
+      showToast('Copia recuperada: ' + added + ' canciones de Suno nuevas.');
+    } catch (e) {
+      showToast('Ese archivo no es una copia de Mi Reproductor Web.');
+    }
+    input.value = '';
+  };
+  r.readAsText(f);
+}
+
+/* ---------- INICIO ---------- */
+document.getElementById('vol').value = volume;
+audio.volume = volume / 100;
+paintModes();
+renderList();
+renderSunoList();
+if (current >= 0) audio.src = mp3Url(MP3_SONGS[current]);
+paintNowPlaying();
+paintPlayBtn();
+showTab(tab);
+
+/* ---------- INSTALAR (PWA) ---------- */
+function drawIcon(size) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0f172a'; g.fillRect(0, 0, size, size);
+  const grad = g.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#38bdf8'); grad.addColorStop(1, '#6d28d9');
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(size / 2, size / 2, size * 0.36, 0, Math.PI * 2); g.fill();
+  // nota musical dibujada (no depende de las fuentes del móvil)
+  g.fillStyle = '#fff';
+  const u = size / 100;
+  g.beginPath(); g.ellipse(42 * u, 64 * u, 9 * u, 7 * u, -0.4, 0, Math.PI * 2); g.fill();
+  g.fillRect(48 * u, 30 * u, 4.5 * u, 34 * u);
+  g.beginPath(); g.moveTo(48 * u, 30 * u); g.quadraticCurveTo(62 * u, 34 * u, 64 * u, 46 * u); g.quadraticCurveTo(58 * u, 39 * u, 52.5 * u, 40 * u); g.closePath(); g.fill();
+  return c.toDataURL('image/png');
+}
+let deferredInstall = null;
+(function setupPwa() {
+  try {
+    const i192 = drawIcon(192), i512 = drawIcon(512);
+    document.getElementById('installIcon').src = i192;
+    const touch = document.createElement('link'); touch.rel = 'apple-touch-icon'; touch.href = i192; document.head.appendChild(touch);
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const manifest = {
+      id: base, name: 'Mi Reproductor Web', short_name: 'Mi Reproductor', start_url: base, scope: base,
+      display: 'standalone', background_color: '#0f172a', theme_color: '#0f172a',
+      icons: [
+        { src: i192, sizes: '192x192', type: 'image/png' },
+        { src: i512, sizes: '512x512', type: 'image/png' },
+        { src: i512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    };
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(link);
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => reg.update()).catch(() => {});
+    }
+  } catch (e) {}
+})();
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById('installBtnHome').classList.remove('hidden');
+  if (!load('mireproductor-instalar-visto', false)) openModal('installModal');
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstall = null;
+  document.getElementById('installBtnHome').classList.add('hidden');
+  closeModal('installModal');
+});
+async function doInstall() {
+  save('mireproductor-instalar-visto', true);
+  closeModal('installModal');
+  if (!deferredInstall) { showToast('Usa el menú del navegador: «Añadir a pantalla de inicio».'); return; }
+  deferredInstall.prompt();
+  try { await deferredInstall.userChoice; } catch (e) {}
+  deferredInstall = null;
+}
+function laterInstall() { save('mireproductor-instalar-visto', true); closeModal('installModal'); }
+</script>
+</body>
+</html>
