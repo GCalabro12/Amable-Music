@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.6</title>
+<title>Mi Reproductor App v1.7</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -129,7 +129,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.6</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.7</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -239,7 +239,8 @@ const SECTIONS = [
     { file: 'canciones/Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre).mp3', title: 'Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre)' }
   ] },
   { key: 'resumen', title: 'Resúmenes de libros', icon: '📖', items: [
-    { file: 'resumen/La practica integral de vida (Resumen libro).m4a', title: 'La práctica integral de vida (Resumen del libro)' }
+    { file: 'resumen/La practica integral de vida (Resumen libro).m4a', title: 'La práctica integral de vida (Resumen del libro)' },
+    { file: 'resumen/Flow la psicologia de las experiencias optimas (Resumen libro).m4a', title: 'Flow: la psicología de las experiencias óptimas (Resumen del libro)' }
   ] }
 ];
 
@@ -684,7 +685,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.6', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.7', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
