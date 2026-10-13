@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.3</title>
+<title>Mi Reproductor App v1.4</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -76,15 +76,18 @@
   .ws-bar button.active { background: #6d28d9; color: #fff; }
   .suno-player { background: rgba(109,40,217,0.08); border: 1px solid #4c1d95; border-radius: 0.8rem; padding: 0.8rem; margin: 0.4rem 0 1rem; }
   .suno-player { position: sticky; top: 0; z-index: 20; background: #241d3d; box-shadow: 0 6px 14px rgba(0,0,0,0.45); }
+  .install-card.sync-card { text-align: left; }
+  .install-card.sync-card p { font-size: 0.9rem; text-align: left; }
+  .install-card.sync-card h2 { text-align: center; }
+  .sync-last { color: #c4b5fd !important; font-weight: 700; }
+  .sync-steps { color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; padding-left: 1.2rem; margin: 0.4rem 0; }
+  .sync-msg { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; padding: 0.6rem; border-radius: 0.5rem; background: #0f172a; color: #e2e8f0; border: 1px solid #6d28d9; resize: none; }
   .suno-ctrl { margin-top: 0.5rem; }
   .suno-ctrl button { margin: 0; padding: 0.45rem 0.5rem; font-size: 0.88rem; }
   .suno-next { margin-top: 0.45rem; font-size: 0.82rem; font-weight: 600; color: #c4b5fd; cursor: pointer; font-variant-numeric: tabular-nums; }
   .suno-next.paused { color: #fbbf24; }
   .suno-frame { width: 100%; height: 200px; border: 0; border-radius: 0.6rem; background: #000; display: block; }
   .suno-empty { color: #a78bfa; font-size: 0.95rem; padding: 2rem 0.5rem; }
-  .ws-edit-row { display: flex; gap: 0.4rem; align-items: center; margin-top: 0.5rem; }
-  .ws-edit-row input { flex: 1; }
-  .ws-edit-row button { width: auto; margin: 0; padding: 0.6rem 0.8rem; }
 
   /* Lista de canciones */
   .song-list { text-align: left; margin-top: 0.8rem; }
@@ -112,9 +115,6 @@
   .install-card p { color: #cbd5e1; font-size: 0.95rem; line-height: 1.45; margin: 0 0 0.6rem; }
   .install-card p.hint { color: #64748b; font-size: 0.8rem; }
   .install-icon { width: 76px; height: 76px; border-radius: 18px; }
-  .add-msg { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 0.5rem; font-size: 0.85rem; text-align: left; line-height: 1.45; background: rgba(239,68,68,0.15); color: #fca5a5; }
-  .move-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-  .move-row button { margin-top: 0.6rem; }
 
   .app-toast { position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
     background: #334155; color: #f8fafc; padding: 0.7rem 1rem; border-radius: 0.6rem; font-size: 0.9rem; max-width: 90vw;
@@ -127,7 +127,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.3</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.4</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -136,7 +136,7 @@
   <button id="installBtnHome" class="btn-outline hidden" onclick="doInstall()">📲 Instalar la app</button>
   <details class="backup-box">
     <summary>💾 Copia de seguridad de mis datos</summary>
-    <p class="hint">Guarda en un archivo tus enlaces y workspaces de Suno, los nombres y las reproducciones, para recuperarlos en otro móvil.</p>
+    <p class="hint">Guarda en un archivo tus reproducciones y ajustes, para recuperarlos en otro móvil.</p>
     <button type="button" class="btn-outline" onclick="exportData()">⬇️ Guardar copia en un archivo</button>
     <button type="button" class="btn-outline" onclick="document.getElementById('importFile').click()">⬆️ Recuperar desde un archivo</button>
     <p class="hint">Si no encuentras la copia, busca en el móvil o en Windows: <b>mi-reproductor-datos</b></p>
@@ -188,56 +188,26 @@
   </div>
   <p style="text-align:left; margin:0.2rem 0 0;">Toca una canción para abrirla (número de reproducciones)</p>
   <div class="song-list" id="sunoList"></div>
-  <p class="hint">Mantén apretada una canción para cambiarle el nombre, moverla, pasarla a otro workspace o borrarla.</p>
-  <button type="button" class="btn-suno" onclick="openAdd()">➕ Añadir canción a este workspace</button>
-  <button type="button" class="btn-secondary" onclick="openWsEditor()">✏️ Nombres de los workspaces</button>
+  <p class="hint" id="sunoSyncHint"></p>
+  <button type="button" class="btn-suno" onclick="openSync()">🔄 Pedir a Claude que sincronice con Suno</button>
   <button onclick="goHome()" class="btn-outline">Volver a inicio</button>
 </div>
 
-<!-- Añadir canción de Suno -->
-<div id="addModal" class="install-overlay hidden" onclick="if (event.target === this) closeAdd()">
-  <div class="install-card">
-    <h2 class="suno-h">➕ Añadir canción de Suno</h2>
-    <p id="addWsName" class="hint" style="text-align:center"></p>
-    <label for="addLink" style="margin-top:0.4rem">Enlace</label>
-    <input type="url" id="addLink" placeholder="https://suno.com/song/…" autocomplete="off">
-    <label for="addName">Nombre (opcional)</label>
-    <input type="text" id="addName" placeholder="Cómo quieres que se llame" autocomplete="off">
-    <div id="addMsg" class="add-msg hidden"></div>
-    <button type="button" class="btn-suno" onclick="addSong()">Añadir</button>
-    <button type="button" class="btn-outline" onclick="closeAdd()">Cancelar</button>
-    <p class="hint" style="margin-top:0.8rem">El enlace tiene que ser el largo, el que empieza por <b>suno.com/song/…</b> Si tienes uno corto (<b>suno.com/s/…</b>), ábrelo en el navegador, espera a que cargue la canción y copia la dirección de arriba.</p>
-  </div>
-</div>
-
-<!-- Opciones de una canción de Suno -->
-<div id="songMenu" class="install-overlay hidden" onclick="if (event.target === this) closeSongMenu()">
-  <div class="install-card">
-    <h2 class="suno-h">🟣 Canción</h2>
-    <label for="menuName" style="margin-top:0.4rem">Nombre</label>
-    <input type="text" id="menuName" autocomplete="off">
-    <button type="button" onclick="saveSongName()">Guardar nombre</button>
-    <div class="move-row">
-      <button type="button" class="btn-secondary" onclick="moveSong(-1)">⬆ Subir</button>
-      <button type="button" class="btn-secondary" onclick="moveSong(1)">⬇ Bajar</button>
-    </div>
-    <label for="menuWs">Pasar a otro workspace</label>
-    <select id="menuWs" onchange="moveToWs(+this.value)"></select>
-    <button type="button" class="btn-secondary" onclick="openInSuno()">Abrir en Suno</button>
-    <button type="button" id="deleteBtn" class="btn-danger" onclick="deleteSong()">🗑 Borrar</button>
-    <button type="button" class="btn-outline" onclick="closeSongMenu()">Cerrar</button>
-  </div>
-</div>
-
-<!-- Nombres de los workspaces -->
-<div id="wsModal" class="install-overlay hidden" onclick="if (event.target === this) closeWsEditor()">
-  <div class="install-card">
-    <h2 class="suno-h">✏️ Workspaces de Suno</h2>
-    <p class="hint" style="text-align:center">Ponles el mismo nombre que tienen en Suno.</p>
-    <div id="wsEditList"></div>
-    <button type="button" class="btn-secondary" onclick="addWs()">➕ Añadir workspace</button>
-    <button type="button" onclick="saveWsNames()">Guardar</button>
-    <button type="button" class="btn-outline" onclick="closeWsEditor()">Cancelar</button>
+<!-- Sincronizar con Suno (lo hace Claude) -->
+<div id="syncModal" class="install-overlay hidden" onclick="if (event.target === this) closeModal('syncModal')">
+  <div class="install-card sync-card">
+    <h2 class="suno-h">🔄 Sincronizar con Suno</h2>
+    <p>La app no puede entrar en tu cuenta de Suno, así que no ve sola tus canciones nuevas ni los cambios de nombre. Quien la pone al día es <b>Claude</b>: lee tus workspaces en el Chrome de tu ordenador y publica la app otra vez.</p>
+    <p class="sync-last" id="syncLast"></p>
+    <ol class="sync-steps">
+      <li>En el <b>ordenador</b>, abre la app de Claude, pestaña <b>Code</b>, en la carpeta <b>APPs WEBs</b>.</li>
+      <li>Ten <b>Chrome</b> abierto con tu sesión de Suno iniciada.</li>
+      <li>Pega este mensaje y envíalo:</li>
+    </ol>
+    <textarea id="syncMsg" class="sync-msg" rows="3" readonly></textarea>
+    <button type="button" class="btn-suno" onclick="copySyncMsg()">📋 Copiar el mensaje</button>
+    <p class="hint">En unos minutos estará publicada. Después, recarga la app en el móvil.</p>
+    <button type="button" class="btn-outline" onclick="closeModal('syncModal')">Cerrar</button>
   </div>
 </div>
 
@@ -272,7 +242,9 @@ const SECTIONS = [
 
 /* ---------- SUNO: WORKSPACES DE PARTIDA ---------- */
 // id = lo que va tras suno.com/song/
-// (copiados de la cuenta de Suno de Gustavo el 12/10/2026, en su mismo orden)
+// Espejo de la cuenta de Suno de Gustavo, en su mismo orden. Lo actualiza Claude al sincronizar
+// (nombres, canciones y SUNO_DUR) y cambia la fecha:
+const SUNO_SYNC_DATE = '13/10/2026';
 const S = (id, title) => ({ id, title, plays: 0 });
 const DEFAULT_WS = [
   { name: 'Canciones de libros Descargadas', songs: [
@@ -303,7 +275,6 @@ const DEFAULT_WS = [
   ] }
 ];
 
-const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const sunoCover = id => id ? `https://cdn2.suno.ai/image_${id}.jpeg` : null;
 const sunoEmbed = id => `https://suno.com/embed/${id}`;
 const fileUrl = s => 'musica/' + s.file.split('/').map(encodeURIComponent).join('/');
@@ -313,21 +284,26 @@ function load(key, def) { try { const v = JSON.parse(localStorage.getItem(key));
 function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
 
 let plays = load('mireproductor-reproducciones', {});   // { 'canciones/archivo.mp3': N }
-let workspaces = load('mireproductor-suno-ws2', null);
-if (!workspaces) {
-  workspaces = JSON.parse(JSON.stringify(DEFAULT_WS));
-  // v1.0–v1.1 tenían workspaces de ejemplo: se conservan las reproducciones y lo que se añadió a mano
-  const old = (load('mireproductor-suno-ws', null) || []).flatMap(w => w.songs || []).concat(load('mireproductor-suno', null) || []);
-  old.forEach(s => {
-    const same = workspaces.flatMap(w => w.songs).find(x => x.id === s.id);
-    if (same) same.plays = Math.max(same.plays, s.plays || 0);
-    else if (s.id) workspaces[0].songs.push({ id: s.id, title: s.title, plays: s.plays || 0 });
-  });
+// Los workspaces son un espejo de Suno: salen siempre de DEFAULT_WS (lo actualiza Claude al sincronizar).
+// En el móvil solo se guardan las reproducciones de cada canción: { id: N }
+let sunoPlays = load('mireproductor-suno-reproducciones', null);
+if (!sunoPlays) {
+  // hasta v1.3 se guardaba la lista entera: se recuperan sus reproducciones
+  sunoPlays = {};
+  [load('mireproductor-suno-ws2', null), load('mireproductor-suno-ws', null)].forEach(ws => (ws || []).forEach(w => (w.songs || []).forEach(s => {
+    if (s.id) sunoPlays[s.id] = Math.max(sunoPlays[s.id] || 0, s.plays || 0);
+  })));
+  (load('mireproductor-suno', null) || []).forEach(s => { if (s.id) sunoPlays[s.id] = Math.max(sunoPlays[s.id] || 0, s.plays || 0); });
+  save('mireproductor-suno-reproducciones', sunoPlays);
 }
-let wsIndex = Math.min(load('mireproductor-suno-ws-actual', 0), workspaces.length - 1);
+let workspaces = DEFAULT_WS.map(w => ({ name: w.name, songs: w.songs.map(s => ({ ...s, plays: sunoPlays[s.id] || 0 })) }));
+let wsIndex = Math.max(0, Math.min(load('mireproductor-suno-ws-actual', 0), workspaces.length - 1));
 let modes = load('mireproductor-modos', { repeat: false, shuffle: false });
 let volume = load('mireproductor-volumen', 80);
-const saveWs = () => save('mireproductor-suno-ws2', workspaces);
+const saveWs = () => {
+  workspaces.forEach(w => w.songs.forEach(s => { sunoPlays[s.id] = s.plays || 0; }));
+  save('mireproductor-suno-reproducciones', sunoPlays);
+};
 
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function thumbHtml(art) {
@@ -649,141 +625,39 @@ window.addEventListener('blur', () => setTimeout(() => {
 function renderSunoList() {
   const box = document.getElementById('sunoList');
   const list = wsSongs();
-  if (!list.length) { box.innerHTML = '<div class="empty-list">Este workspace aún no tiene canciones. Añade la primera abajo.</div>'; return; }
+  document.getElementById('sunoSyncHint').textContent = syncSummary() + '. Si cambias algo en Suno, pide a Claude que lo sincronice.';
+  if (!list.length) { box.innerHTML = '<div class="empty-list">Este workspace no tiene canciones.</div>'; return; }
   box.innerHTML = list.map((s, i) =>
     `<div class="song-item${i === sunoCurrent ? ' selected' : ''}" data-i="${i}">${thumbHtml(sunoCover(s.id))}<span class="song-title">${esc(s.title)}</span><span class="song-plays">(${s.plays || 0})</span></div>`
   ).join('');
 }
 
-// tocar = abrir; mantener apretado (600 ms) = opciones
-(function setupSunoTouch() {
-  const box = document.getElementById('sunoList');
-  let timer = null, longDone = false, startY = 0;
-  const itemOf = e => e.target.closest('.song-item');
-  box.addEventListener('pointerdown', e => {
-    const it = itemOf(e); if (!it) return;
-    longDone = false; startY = e.clientY;
-    timer = setTimeout(() => { longDone = true; openSongMenu(+it.dataset.i); }, 600);
-  });
-  const cancel = () => { clearTimeout(timer); timer = null; };
-  box.addEventListener('pointermove', e => { if (Math.abs(e.clientY - startY) > 10) cancel(); });
-  box.addEventListener('pointerup', cancel);
-  box.addEventListener('pointercancel', cancel);
-  box.addEventListener('contextmenu', e => { if (itemOf(e)) e.preventDefault(); });
-  box.addEventListener('click', e => {
-    const it = itemOf(e); if (!it || longDone) return;
-    const i = +it.dataset.i;
-    if (i !== sunoCurrent) openSuno(i);
-  });
-})();
+document.getElementById('sunoList').addEventListener('click', e => {
+  const it = e.target.closest('.song-item'); if (!it) return;
+  const i = +it.dataset.i;
+  if (i !== sunoCurrent) openSuno(i);
+});
 
-function openAdd() {
-  document.getElementById('addLink').value = '';
-  document.getElementById('addName').value = '';
-  document.getElementById('addWsName').textContent = 'En: ' + workspaces[wsIndex].name;
-  setAddMsg('');
-  openModal('addModal');
-  setTimeout(() => document.getElementById('addLink').focus(), 50);
+/* Sincronizar: lo hace Claude (ver CLAUDE.md de la app) */
+const SYNC_MSG = 'Sincroniza Mi Reproductor App con mis workspaces de Suno (nombres, canciones y duraciones) y publícala.';
+function syncSummary() {
+  const n = workspaces.reduce((t, w) => t + w.songs.length, 0);
+  return 'Última sincronización: ' + SUNO_SYNC_DATE + ' · ' + plural(workspaces.length, 'workspace', 'workspaces') + ' · ' + plural(n, 'canción', 'canciones');
 }
-function closeAdd() { closeModal('addModal'); }
-function setAddMsg(t) { const m = document.getElementById('addMsg'); m.innerHTML = t; m.classList.toggle('hidden', !t); }
-
-function addSong() {
-  const link = document.getElementById('addLink').value.trim();
-  const name = document.getElementById('addName').value.trim();
-  if (!link) { setAddMsg('Pega primero el enlace de la canción.'); return; }
-  const m = link.match(UUID_RE);
-  if (!m) {
-    if (/suno\.(com|ai)\/s\//i.test(link)) setAddMsg('Este es un enlace corto de Suno y la app no puede abrirlo.<br>Ábrelo en el navegador, espera a que cargue y copia la dirección de arriba (empieza por <b>suno.com/song/…</b>). Pégala aquí.');
-    else setAddMsg('No reconozco este enlace. Tiene que ser de una canción de Suno (suno.com/song/…).');
-    return;
-  }
-  const id = m[0].toLowerCase();
-  const where = workspaces.find(w => w.songs.some(s => s.id === id));
-  if (where) { setAddMsg('Esa canción ya está en «' + esc(where.name) + '».'); return; }
-  wsSongs().push({ id, title: name || ('Canción de Suno ' + (wsSongs().length + 1)), plays: 0 });
-  saveWs();
-  closeAdd();
-  renderWsBar();
-  openSuno(wsSongs().length - 1);
-  showToast('Canción añadida.');
+function openSync() {
+  document.getElementById('syncLast').textContent = syncSummary();
+  document.getElementById('syncMsg').value = SYNC_MSG;
+  openModal('syncModal');
 }
-
-let menuIndex = -1, deleteArmed = false;
-function openSongMenu(i) {
-  menuIndex = i; deleteArmed = false;
-  document.getElementById('menuName').value = wsSongs()[i].title;
-  document.getElementById('deleteBtn').textContent = '🗑 Borrar';
-  document.getElementById('menuWs').innerHTML = workspaces.map((w, j) => `<option value="${j}"${j === wsIndex ? ' selected' : ''}>${esc(w.name)}</option>`).join('');
-  openModal('songMenu');
-}
-function closeSongMenu() { closeModal('songMenu'); }
-function saveSongName() {
-  const v = document.getElementById('menuName').value.trim();
-  if (!v || menuIndex < 0) return;
-  wsSongs()[menuIndex].title = v;
-  saveWs(); renderSunoList();
-  closeSongMenu();
-}
-function moveSong(dir) {
-  const list = wsSongs(), j = menuIndex + dir;
-  if (j < 0 || j >= list.length) return;
-  [list[menuIndex], list[j]] = [list[j], list[menuIndex]];
-  if (sunoCurrent === menuIndex) sunoCurrent = j; else if (sunoCurrent === j) sunoCurrent = menuIndex;
-  menuIndex = j;
-  saveWs(); renderSunoList();
-}
-function moveToWs(j) {
-  if (j === wsIndex || menuIndex < 0) return;
-  if (menuIndex === sunoCurrent) stopSuno(); else if (menuIndex < sunoCurrent) sunoCurrent--;
-  const [s] = wsSongs().splice(menuIndex, 1);
-  workspaces[j].songs.push(s);
-  saveWs(); renderWsBar(); renderSunoList();
-  closeSongMenu();
-  showToast('Pasada a «' + workspaces[j].name + '».');
-}
-function openInSuno() {
-  const s = wsSongs()[menuIndex];
-  if (s) window.open('https://suno.com/song/' + s.id, '_blank', 'noopener');
-}
-function deleteSong() {
-  if (!deleteArmed) { deleteArmed = true; document.getElementById('deleteBtn').textContent = '¿Seguro? Toca otra vez para borrar'; return; }
-  if (menuIndex === sunoCurrent) stopSuno(); else if (menuIndex < sunoCurrent) sunoCurrent--;
-  wsSongs().splice(menuIndex, 1);
-  saveWs(); renderWsBar(); renderSunoList();
-  closeSongMenu();
-  showToast('Canción borrada.');
-}
-
-/* Nombres de los workspaces */
-let wsDraft = [];
-function openWsEditor() {
-  wsDraft = workspaces.map(w => ({ name: w.name, n: w.songs.length, orig: w }));
-  renderWsEditor();
-  openModal('wsModal');
-}
-function renderWsEditor() {
-  document.getElementById('wsEditList').innerHTML = wsDraft.map((w, i) =>
-    `<div class="ws-edit-row"><input type="text" value="${esc(w.name)}" oninput="wsDraft[${i}].name=this.value" aria-label="Nombre del workspace ${i + 1}">` +
-    (w.n ? '' : `<button type="button" class="btn-danger" onclick="wsDraft.splice(${i},1);renderWsEditor()" aria-label="Quitar">🗑</button>`) + '</div>'
-  ).join('') + '<p class="hint">Solo se pueden quitar los workspaces vacíos.</p>';
-}
-function addWs() { wsDraft.push({ name: 'Workspace ' + (wsDraft.length + 1), n: 0, orig: null }); renderWsEditor(); }
-function closeWsEditor() { closeModal('wsModal'); }
-function saveWsNames() {
-  if (!wsDraft.length) { showToast('Tiene que quedar al menos un workspace.'); return; }
-  const cur = workspaces[wsIndex];
-  workspaces = wsDraft.map((d, i) => ({ name: d.name.trim() || ('Workspace ' + (i + 1)), songs: d.orig ? d.orig.songs : [] }));
-  const ni = wsDraft.findIndex(d => d.orig === cur);
-  if (ni < 0) stopSuno();
-  wsIndex = ni < 0 ? 0 : ni;
-  save('mireproductor-suno-ws-actual', wsIndex);
-  saveWs(); renderWsBar(); renderSunoList();
-  closeWsEditor();
+async function copySyncMsg() {
+  const ta = document.getElementById('syncMsg');
+  try { await navigator.clipboard.writeText(SYNC_MSG); }
+  catch (e) { ta.select(); try { document.execCommand('copy'); } catch (e2) {} }
+  showToast('Mensaje copiado. Pégalo en Claude, en el ordenador.');
 }
 
 /* ---------- VENTANAS Y BOTÓN ATRÁS ---------- */
-const MODALS = ['addModal', 'songMenu', 'wsModal', 'installModal'];
+const MODALS = ['syncModal', 'installModal'];
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 function pushBackTrap() { try { history.pushState({ trap: true }, ''); } catch (e) {} }
@@ -806,7 +680,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.3', exported: new Date().toISOString(), data: { workspaces, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.4', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
@@ -832,23 +706,16 @@ function importData(input) {
     try {
       const d = JSON.parse(r.result);
       if (d.app !== 'mireproductor' || !d.data) throw new Error('formato');
-      // se fusiona: lo nuevo se añade; en lo repetido se queda el número mayor de reproducciones
-      let added = 0;
-      const incoming = d.data.workspaces || (d.data.sunoSongs ? [{ name: workspaces[0].name, songs: d.data.sunoSongs }] : []);
-      incoming.forEach(w => {
-        let target = workspaces.find(x => x.name === w.name);
-        if (!target) { target = { name: w.name || 'Workspace', songs: [] }; workspaces.push(target); }
-        (w.songs || []).forEach(s => {
-          if (!s.id) return;
-          const same = workspaces.flatMap(x => x.songs).find(x => x.id === s.id);
-          if (same) same.plays = Math.max(same.plays || 0, s.plays || 0);
-          else { target.songs.push({ id: s.id, title: s.title || 'Canción de Suno', plays: s.plays || 0 }); added++; }
-        });
-      });
+      // se fusionan las reproducciones: se queda el número mayor (la lista de Suno la pone Claude al sincronizar)
+      const inc = { ...(d.data.sunoPlays || {}) };
+      (d.data.workspaces || []).forEach(w => (w.songs || []).forEach(s => { if (s.id) inc[s.id] = Math.max(inc[s.id] || 0, s.plays || 0); }));
+      (d.data.sunoSongs || []).forEach(s => { if (s.id) inc[s.id] = Math.max(inc[s.id] || 0, s.plays || 0); });
+      Object.entries(inc).forEach(([id, v]) => { sunoPlays[id] = Math.max(sunoPlays[id] || 0, v || 0); });
+      workspaces.forEach(w => w.songs.forEach(s => { s.plays = sunoPlays[s.id] || 0; }));
       Object.entries(d.data.plays || d.data.mp3Plays || {}).forEach(([k, v]) => { plays[k] = Math.max(plays[k] || 0, v || 0); });
       saveWs(); save('mireproductor-reproducciones', plays);
       renderHome(); renderWsBar(); renderSunoList(); renderList();
-      showToast('Copia recuperada: ' + added + ' canciones de Suno nuevas.');
+      showToast('Copia recuperada.');
     } catch (e) {
       showToast('Ese archivo no es una copia de Mi Reproductor App.');
     }
