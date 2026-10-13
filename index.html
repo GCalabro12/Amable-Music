@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor Web v1.2</title>
+<title>Mi Reproductor App v1.3</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -76,6 +76,10 @@
   .ws-bar button.active { background: #6d28d9; color: #fff; }
   .suno-player { background: rgba(109,40,217,0.08); border: 1px solid #4c1d95; border-radius: 0.8rem; padding: 0.8rem; margin: 0.4rem 0 1rem; }
   .suno-player { position: sticky; top: 0; z-index: 20; background: #241d3d; box-shadow: 0 6px 14px rgba(0,0,0,0.45); }
+  .suno-ctrl { margin-top: 0.5rem; }
+  .suno-ctrl button { margin: 0; padding: 0.45rem 0.5rem; font-size: 0.88rem; }
+  .suno-next { margin-top: 0.45rem; font-size: 0.82rem; font-weight: 600; color: #c4b5fd; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .suno-next.paused { color: #fbbf24; }
   .suno-frame { width: 100%; height: 200px; border: 0; border-radius: 0.6rem; background: #000; display: block; }
   .suno-empty { color: #a78bfa; font-size: 0.95rem; padding: 2rem 0.5rem; }
   .ws-edit-row { display: flex; gap: 0.4rem; align-items: center; margin-top: 0.5rem; }
@@ -123,7 +127,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor Web<br><span class="subtitle-author">v1.2</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.3</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -140,7 +144,7 @@
   </details>
 </div>
 
-<!-- Sección de audios propios (Canciones del libro, Resumen del libro…) -->
+<!-- Sección de audios propios (Canciones de libros, Resúmenes de libros…) -->
 <div class="card hidden" id="stepSection">
   <h1 id="sectionTitle">Sección</h1>
   <div class="player sticky">
@@ -176,6 +180,11 @@
   <div class="ws-bar" id="wsBar"></div>
   <div class="suno-player">
     <div id="sunoFrameBox"><div class="suno-empty">Elige una canción de la lista</div></div>
+    <div class="prev-row suno-ctrl">
+      <button type="button" id="sunoContBtn" class="btn-secondary toggle-btn" onclick="toggleSunoContinuo()">Continuo</button>
+      <button type="button" class="btn-secondary" onclick="sunoNext()">⏭ Siguiente</button>
+    </div>
+    <div id="sunoNextInfo" class="suno-next hidden" onclick="toggleSunoCountPause()"></div>
   </div>
   <p style="text-align:left; margin:0.2rem 0 0;">Toca una canción para abrirla (número de reproducciones)</p>
   <div class="song-list" id="sunoList"></div>
@@ -250,13 +259,13 @@
    file: ruta dentro de musica/ · title: nombre que se ve
    suno (opcional): identificador de la canción en Suno, solo para mostrar su portada */
 const SECTIONS = [
-  { key: 'canciones', title: 'Canciones del libro', icon: '🎵', items: [
+  { key: 'canciones', title: 'Canciones de libros', icon: '🎵', items: [
     { file: 'canciones/Práctica Integral de Vida (versión 1).mp3', title: 'Práctica Integral de Vida (versión 1)' },
     { file: 'canciones/El Juego Interior del Tenis (Bote y Golpe).mp3', title: 'El Juego Interior del Tenis (Bote y Golpe)', suno: 'b9a93f98-044f-4aba-b800-9be0c957eab0' },
     { file: 'canciones/Iron John (El Hombre del Fondo del Pantano).mp3', title: 'Iron John (El Hombre del Fondo del Pantano)' },
     { file: 'canciones/Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre).mp3', title: 'Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre)' }
   ] },
-  { key: 'resumen', title: 'Resumen del libro', icon: '📖', items: [
+  { key: 'resumen', title: 'Resúmenes de libros', icon: '📖', items: [
     { file: 'resumen/La practica integral de vida (Resumen libro).m4a', title: 'La práctica integral de vida (Resumen del libro)' }
   ] }
 ];
@@ -518,7 +527,7 @@ function updateMediaSession() {
   const art = sunoCover(s.suno);
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: s.title, artist: 'Mi Reproductor Web', album: sec.title,
+      title: s.title, artist: 'Mi Reproductor App', album: sec.title,
       artwork: art ? [{ src: art, sizes: '400x400', type: 'image/jpeg' }] : []
     });
   } catch (e) {}
@@ -539,7 +548,7 @@ if ('mediaSession' in navigator) {
 let sunoCurrent = -1;   // índice de la canción abierta en el workspace actual
 const wsSongs = () => workspaces[wsIndex].songs;
 
-function openSunoScreen() { renderWsBar(); renderSunoList(); showScreen('stepSuno'); }
+function openSunoScreen() { renderWsBar(); renderSunoList(); paintSunoNext(); showScreen('stepSuno'); }
 
 function renderWsBar() {
   document.getElementById('wsBar').innerHTML = workspaces.map((w, i) =>
@@ -554,6 +563,24 @@ function selectWs(i) {
   renderWsBar(); renderSunoList();
 }
 
+/* Continuo: el reproductor de Suno no avisa cuando acaba una canción, así que la app
+   cuenta su duración (SUNO_DUR, sacada de Suno) y abre la siguiente, que arranca sola (?autoplay=1). */
+const SUNO_DUR = {
+  'b9a93f98-044f-4aba-b800-9be0c957eab0': 192.5, '220d4d94-19ac-45cf-8c0e-41fd1235f57d': 293.9,
+  'd8af5712-a6d7-4562-b29b-b621b03f23bb': 229.3, 'be870909-6eb1-4e3e-9dcf-f231d0a1afc7': 211.8,
+  '222713b7-13a3-490a-b80b-25833a62a3f6': 233.0, '3658c7da-ef2c-40da-b425-f9c3c38d333a': 154.4,
+  'fff4d9f2-4bcf-4c41-b364-b6de624c615a': 120.6, 'df0157d5-c403-4878-8653-074069b0e752': 19.7,
+  'cc3a6108-481d-4625-b6a2-a29f373d841e': 12.8, 'e4981e74-b5ab-46de-8396-51f2d24a80fb': 13.2,
+  'dce3e97a-223c-4ec6-809a-ca678130fab8': 13.2, '2c0eeb60-8973-4117-89e2-9ec33e11b380': 304.7,
+  'c18a47a6-bf76-4232-b88e-30946c0d86df': 219.7, 'feb00bda-927a-407d-b55a-6e8db9131422': 184.8,
+  '3c624596-97df-4d3f-a318-220e627a4c0a': 183.3, 'fd1636fa-59c8-44d1-910b-c14302c97c51': 229.5,
+  'b9d63025-830e-4bdb-9d22-2d4701c6adeb': 244.8, '25f447c2-7463-469c-9f91-ef70fdb51a96': 254.9
+};
+const durOf = s => s.dur || SUNO_DUR[s.id] || 0;
+const SUNO_LOAD_S = 2;   // lo que tarda el reproductor de Suno en empezar a sonar tras cargar
+let sunoContinuo = load('mireproductor-suno-continuo', false);
+let sunoOpenedAt = 0, sunoEndAt = 0, sunoPausedLeft = 0, sunoFocused = false;
+
 function openSuno(i) {
   const s = wsSongs()[i];
   if (!s) return;
@@ -562,15 +589,62 @@ function openSuno(i) {
   s.plays = (s.plays || 0) + 1;
   saveWs();
   document.getElementById('sunoFrameBox').innerHTML =
-    `<iframe class="suno-frame" src="${esc(sunoEmbed(s.id))}" allow="autoplay; encrypted-media; fullscreen" title="${esc(s.title)}"></iframe>`;
-  renderSunoList();
+    `<iframe class="suno-frame" src="${esc(sunoEmbed(s.id))}?autoplay=1" allow="autoplay; encrypted-media; fullscreen" title="${esc(s.title)}"></iframe>`;
+  const d = durOf(s);
+  sunoOpenedAt = Date.now(); sunoPausedLeft = 0; sunoFocused = false;
+  sunoEndAt = d ? sunoOpenedAt + (d + SUNO_LOAD_S + 2) * 1000 : 0;
+  document.querySelector('#sunoFrameBox iframe').addEventListener('load', () => {
+    if (d && !sunoPausedLeft) sunoEndAt = Date.now() + (d + SUNO_LOAD_S) * 1000;
+  });
+  renderSunoList(); paintSunoNext();
 }
 function stopSuno() {
   if (sunoCurrent < 0) return;
-  sunoCurrent = -1;
+  sunoCurrent = -1; sunoEndAt = 0; sunoPausedLeft = 0;
   document.getElementById('sunoFrameBox').innerHTML = '<div class="suno-empty">Elige una canción de la lista</div>';
-  renderSunoList();
+  renderSunoList(); paintSunoNext();
 }
+function sunoNext() {
+  const n = wsSongs().length;
+  if (!n) return;
+  openSuno(sunoCurrent < 0 ? 0 : (sunoCurrent + 1) % n);
+}
+function toggleSunoContinuo() {
+  sunoContinuo = !sunoContinuo;
+  save('mireproductor-suno-continuo', sunoContinuo);
+  paintSunoNext();
+}
+// si pausas la canción dentro del reproductor de Suno, la app no se entera: tocando el aviso se para la cuenta
+function toggleSunoCountPause() {
+  if (!sunoContinuo || sunoCurrent < 0 || (!sunoEndAt && !sunoPausedLeft)) return;
+  if (sunoPausedLeft) { sunoEndAt = Date.now() + sunoPausedLeft; sunoPausedLeft = 0; }
+  else { sunoPausedLeft = Math.max(0, sunoEndAt - Date.now()); }
+  paintSunoNext();
+}
+function paintSunoNext() {
+  document.getElementById('sunoContBtn').classList.toggle('on', sunoContinuo);
+  const box = document.getElementById('sunoNextInfo');
+  if (!sunoContinuo || sunoCurrent < 0) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  box.classList.toggle('paused', !!sunoPausedLeft);
+  if (sunoPausedLeft) box.textContent = '⏸ Cuenta parada en ' + fmt(sunoPausedLeft / 1000) + ' · toca aquí para seguir';
+  else if (!sunoEndAt) box.textContent = 'No sé cuánto dura esta canción: pulsa ⏭ Siguiente al acabar';
+  else box.textContent = '⏭ Siguiente en ' + fmt(Math.max(0, sunoEndAt - Date.now()) / 1000) + ' · toca aquí si pausas la canción';
+}
+setInterval(() => {
+  if (sunoCurrent < 0) return;
+  if (sunoContinuo && sunoEndAt && !sunoPausedLeft && Date.now() >= sunoEndAt) { sunoNext(); return; }
+  paintSunoNext();
+}, 1000);
+// si el navegador no deja que arranque sola y le das al ▶ de Suno, la cuenta empieza desde ese momento
+window.addEventListener('blur', () => setTimeout(() => {
+  const f = document.activeElement;
+  if (!f || !f.classList.contains('suno-frame') || sunoFocused) return;
+  sunoFocused = true;
+  const s = wsSongs()[sunoCurrent];
+  if (s && durOf(s) && Date.now() - sunoOpenedAt > (SUNO_LOAD_S + 3) * 1000 && Date.now() - sunoOpenedAt < 30000 && !sunoPausedLeft)
+    sunoEndAt = Date.now() + durOf(s) * 1000;
+}, 0));
 
 function renderSunoList() {
   const box = document.getElementById('sunoList');
@@ -732,7 +806,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.2', exported: new Date().toISOString(), data: { workspaces, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.3', exported: new Date().toISOString(), data: { workspaces, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
@@ -776,7 +850,7 @@ function importData(input) {
       renderHome(); renderWsBar(); renderSunoList(); renderList();
       showToast('Copia recuperada: ' + added + ' canciones de Suno nuevas.');
     } catch (e) {
-      showToast('Ese archivo no es una copia de Mi Reproductor Web.');
+      showToast('Ese archivo no es una copia de Mi Reproductor App.');
     }
     input.value = '';
   };
@@ -816,7 +890,7 @@ let deferredInstall = null;
     const touch = document.createElement('link'); touch.rel = 'apple-touch-icon'; touch.href = i192; document.head.appendChild(touch);
     const base = location.origin + location.pathname.replace(/[^/]*$/, '');
     const manifest = {
-      id: base, name: 'Mi Reproductor Web', short_name: 'Mi Reproductor', start_url: base, scope: base,
+      id: base, name: 'Mi Reproductor App', short_name: 'Mi Reproductor', start_url: base, scope: base,
       display: 'standalone', background_color: '#0f172a', theme_color: '#0f172a',
       icons: [
         { src: i192, sizes: '192x192', type: 'image/png' },
