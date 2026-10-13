@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.8</title>
+<title>Mi Reproductor App v1.9</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -66,6 +66,13 @@
   .player.sticky .ico-pause { width: 0.95rem; height: 1.25rem; border-left-width: 0.34rem; border-right-width: 0.34rem; }
   .player.sticky .ico-play { border-top-width: 0.65rem; border-bottom-width: 0.65rem; border-left-width: 1.1rem; }
   .player.sticky .prev-row button { margin: 0.15rem 0; padding: 0.4rem 0.5rem; font-size: 0.85rem; }
+  .loop-btn { background: #16a34a; }
+  .loop-btn:hover { background: #15803d; }
+  .loop-btn.repeat { background: #0284c7; }
+  .loop-btn.stop { background: #475569; }
+  .speed-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin: 0.3rem 0 0.1rem; }
+  .speed-bar button { margin: 0; padding: 0.35rem 0.3rem; font-size: 0.82rem; background: #334155; color: #cbd5e1; }
+  .speed-bar button.active { background: #0284c7; color: #fff; }
   .vol-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
   .vol-row label { margin: 0; font-size: 1rem; }
   .vol-row input[type=range] { flex: 1; }
@@ -137,7 +144,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.8</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.9</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -171,8 +178,13 @@
       <button type="button" class="btn-secondary" onclick="nextSong()" title="Siguiente" aria-label="Siguiente">➡</button>
     </div>
     <div class="prev-row">
-      <button type="button" id="repeatBtn" class="btn-secondary toggle-btn" onclick="toggleMode('repeat')">Repetir</button>
+      <button type="button" id="loopBtn" class="btn-secondary loop-btn" onclick="cycleLoop()" title="Toca para cambiar: Continuo, Repetir o Parar al acabar">Continuo</button>
       <button type="button" id="shuffleBtn" class="btn-secondary toggle-btn" onclick="toggleMode('shuffle')">Aleatorio</button>
+    </div>
+    <div class="speed-bar" id="speedBar">
+      <button type="button" data-rate="slow" onclick="setRate('slow')">🐢 Lento</button>
+      <button type="button" data-rate="normal" onclick="setRate('normal')">Normal</button>
+      <button type="button" data-rate="fast" onclick="setRate('fast')">🐇 Rápido</button>
     </div>
     <div class="vol-row">
       <label for="vol" title="Volumen">🔊</label>
@@ -473,8 +485,26 @@ function prevSong() {
 }
 
 function toggleMode(m) { modes[m] = !modes[m]; save('mireproductor-modos', modes); paintModes(); }
+// al acabar un audio: 'continuo' pasa al siguiente · 'repetir' vuelve a sonar el mismo · 'parar' se detiene
+const LOOP_MODES = { continuo: '➡ Continuo', repetir: '🔁 Repetir', parar: '⏹ Parar al acabar' };
+if (!modes.loop) modes.loop = modes.repeat ? 'repetir' : 'continuo';   // hasta v1.8 solo había «Repetir»
+function cycleLoop() {
+  const k = Object.keys(LOOP_MODES);
+  modes.loop = k[(k.indexOf(modes.loop) + 1) % k.length];
+  save('mireproductor-modos', modes); paintModes();
+  showToast({ continuo: 'Continuo: al acabar pasa al siguiente.', repetir: 'Repetir: vuelve a sonar el mismo.', parar: 'Parar al acabar: se detiene al terminar.' }[modes.loop]);
+}
+// velocidad de reproducción (sin cambiar el tono de la voz)
+const RATES = { slow: 0.85, normal: 1, fast: 1.25 };
+let rateKey = load('mireproductor-velocidad', 'normal');
+function applyRate() { audio.defaultPlaybackRate = audio.playbackRate = RATES[rateKey] || 1; }
+function setRate(k) { rateKey = k; save('mireproductor-velocidad', k); applyRate(); paintModes(); }
+audio.addEventListener('loadedmetadata', applyRate);
 function paintModes() {
-  document.getElementById('repeatBtn').classList.toggle('on', modes.repeat);
+  const lb = document.getElementById('loopBtn');
+  lb.textContent = LOOP_MODES[modes.loop];
+  lb.className = 'btn-secondary loop-btn' + (modes.loop === 'repetir' ? ' repeat' : modes.loop === 'parar' ? ' stop' : '');
+  document.querySelectorAll('#speedBar button').forEach(b => b.classList.toggle('active', b.dataset.rate === rateKey));
   document.getElementById('shuffleBtn').classList.toggle('on', modes.shuffle);
 }
 function setVolume(v) { volume = v; audio.volume = v / 100; save('mireproductor-volumen', v); }
@@ -560,11 +590,12 @@ audio.addEventListener('timeupdate', () => {
     renderList();
   }
   if ('mediaSession' in navigator && navigator.mediaSession.setPositionState && audio.duration) {
-    try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch (e) {}
+    try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate || 1 }); } catch (e) {}
   }
 });
 audio.addEventListener('ended', () => {
-  if (modes.repeat) { audio.currentTime = 0; countedThisPlay = false; playAudio(); }
+  if (modes.loop === 'repetir') { audio.currentTime = 0; countedThisPlay = false; playAudio(); }
+  else if (modes.loop === 'parar') { audio.currentTime = 0; paintPlayBtn(); renderList(); renderHome(); }
   else nextSong();
 });
 audio.addEventListener('error', () => {
@@ -767,7 +798,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.8', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.9', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
