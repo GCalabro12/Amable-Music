@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.5</title>
+<title>Mi Reproductor App v1.6</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -86,6 +86,8 @@
   .suno-ctrl button { margin: 0; padding: 0.45rem 0.5rem; font-size: 0.88rem; }
   .suno-next { margin-top: 0.45rem; font-size: 0.82rem; font-weight: 600; color: #c4b5fd; cursor: pointer; font-variant-numeric: tabular-nums; }
   .suno-next.paused { color: #fbbf24; }
+  .suno-next small { display: block; font-size: 0.72rem; font-weight: 500; color: #94a3b8; margin-top: 0.15rem; }
+  .focus-sink { position: fixed; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .suno-frame { width: 100%; height: 200px; border: 0; border-radius: 0.6rem; background: #000; display: block; }
   .suno-empty { color: #a78bfa; font-size: 0.95rem; padding: 2rem 0.5rem; }
 
@@ -127,7 +129,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.5</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.6</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -222,6 +224,7 @@
 </div>
 
 <audio id="audio" preload="metadata"></audio>
+<button type="button" id="focusSink" class="focus-sink" tabindex="-1" aria-hidden="true"></button>
 
 <script>
 /* ---------- SECCIONES DE AUDIOS PROPIOS (archivos en la carpeta musica/) ----------
@@ -555,7 +558,7 @@ const SUNO_DUR = {
 const durOf = s => s.dur || SUNO_DUR[s.id] || 0;
 const SUNO_LOAD_S = 2;   // lo que tarda el reproductor de Suno en empezar a sonar tras cargar
 let sunoContinuo = load('mireproductor-suno-continuo', false);
-let sunoOpenedAt = 0, sunoEndAt = 0, sunoPausedLeft = 0, sunoFocused = false;
+let sunoOpenedAt = 0, sunoEndAt = 0, sunoPausedLeft = 0, sunoTaps = 0;
 
 function openSuno(i) {
   const s = wsSongs()[i];
@@ -565,9 +568,9 @@ function openSuno(i) {
   s.plays = (s.plays || 0) + 1;
   saveWs();
   document.getElementById('sunoFrameBox').innerHTML =
-    `<iframe class="suno-frame" src="${esc(sunoEmbed(s.id))}?autoplay=1" allow="autoplay; encrypted-media; fullscreen" title="${esc(s.title)}"></iframe>`;
+    `<iframe class="suno-frame" src="${esc(sunoEmbed(s.id))}?autoplay=1" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; encrypted-media; fullscreen" title="${esc(s.title)}"></iframe>`;
   const d = durOf(s);
-  sunoOpenedAt = Date.now(); sunoPausedLeft = 0; sunoFocused = false;
+  sunoOpenedAt = Date.now(); sunoPausedLeft = 0;
   sunoEndAt = d ? sunoOpenedAt + (d + SUNO_LOAD_S + 2) * 1000 : 0;
   document.querySelector('#sunoFrameBox iframe').addEventListener('load', () => {
     if (d && !sunoPausedLeft) sunoEndAt = Date.now() + (d + SUNO_LOAD_S) * 1000;
@@ -590,11 +593,13 @@ function toggleSunoContinuo() {
   save('mireproductor-suno-continuo', sunoContinuo);
   paintSunoNext();
 }
-// si pausas la canción dentro del reproductor de Suno, la app no se entera: tocando el aviso se para la cuenta
+// La app no puede ver qué botón pulsas dentro del reproductor de Suno, pero sí nota que tocas dentro
+// (la ventana pierde el foco). Cada toque en Suno se toma como ⏸/▶ y para o sigue la cuenta.
+// Si no coincide (p. ej. tocaste la barra de avance), el aviso de abajo lo corrige con un toque.
 function toggleSunoCountPause() {
-  if (!sunoContinuo || sunoCurrent < 0 || (!sunoEndAt && !sunoPausedLeft)) return;
+  if (sunoCurrent < 0 || (!sunoEndAt && !sunoPausedLeft)) return;
   if (sunoPausedLeft) { sunoEndAt = Date.now() + sunoPausedLeft; sunoPausedLeft = 0; }
-  else { sunoPausedLeft = Math.max(0, sunoEndAt - Date.now()); }
+  else { sunoPausedLeft = Math.max(1, sunoEndAt - Date.now()); }
   paintSunoNext();
 }
 function paintSunoNext() {
@@ -603,23 +608,22 @@ function paintSunoNext() {
   if (!sunoContinuo || sunoCurrent < 0) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   box.classList.toggle('paused', !!sunoPausedLeft);
-  if (sunoPausedLeft) box.textContent = '⏸ Cuenta parada en ' + fmt(sunoPausedLeft / 1000) + ' · toca aquí para seguir';
+  if (sunoPausedLeft) box.innerHTML = '⏸ En pausa · quedan ' + fmt(sunoPausedLeft / 1000) + '<small>Sigue sola al darle al ▶ de Suno. Si no coincide, toca aquí.</small>';
   else if (!sunoEndAt) box.textContent = 'No sé cuánto dura esta canción: pulsa ⏭ Siguiente al acabar';
-  else box.textContent = '⏭ Siguiente en ' + fmt(Math.max(0, sunoEndAt - Date.now()) / 1000) + ' · toca aquí si pausas la canción';
+  else box.innerHTML = '⏭ Siguiente en ' + fmt(Math.max(0, sunoEndAt - Date.now()) / 1000) + '<small>Se para sola al darle al ⏸ de Suno. Si no coincide, toca aquí.</small>';
 }
 setInterval(() => {
   if (sunoCurrent < 0) return;
   if (sunoContinuo && sunoEndAt && !sunoPausedLeft && Date.now() >= sunoEndAt) { sunoNext(); return; }
   paintSunoNext();
 }, 1000);
-// si el navegador no deja que arranque sola y le das al ▶ de Suno, la cuenta empieza desde ese momento
 window.addEventListener('blur', () => setTimeout(() => {
   const f = document.activeElement;
-  if (!f || !f.classList.contains('suno-frame') || sunoFocused) return;
-  sunoFocused = true;
-  const s = wsSongs()[sunoCurrent];
-  if (s && durOf(s) && Date.now() - sunoOpenedAt > (SUNO_LOAD_S + 3) * 1000 && Date.now() - sunoOpenedAt < 30000 && !sunoPausedLeft)
-    sunoEndAt = Date.now() + durOf(s) * 1000;
+  if (!f || !f.classList || !f.classList.contains('suno-frame')) return;
+  sunoTaps++;
+  toggleSunoCountPause();
+  // devuelve el foco a la app para notar también el siguiente toque
+  setTimeout(() => { const k = document.getElementById('focusSink'); if (k) k.focus({ preventScroll: true }); }, 250);
 }, 0));
 
 function renderSunoList() {
@@ -680,7 +684,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.5', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.6', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
