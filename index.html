@@ -9,10 +9,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.10</title>
+<title>Mi Reproductor App v1.11</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+  /* sin selección de texto en toda la app (al mantener apretado un botón no se marca el texto) */
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
   .card { background: #1e293b; padding: 1.8rem; border-radius: 1rem; width: 100%; max-width: 480px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); text-align: center; }
   h1 { color: #38bdf8; margin-top: 0; font-size: 1.5rem; }
   h1.suno-title { color: #a78bfa; }
@@ -70,7 +73,12 @@
   .loop-btn:hover { background: #15803d; }
   .loop-btn.repeat { background: #0284c7; }
   .loop-btn.stop { background: #475569; }
-  .speed-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin: 0.3rem 0 0.1rem; }
+  .speed-bar { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin: 0.3rem 0 0.1rem; }
+  .rate-menu { position: absolute; top: calc(100% + 0.3rem); z-index: 30; width: calc((100% - 0.8rem) / 3); display: flex; flex-direction: column; gap: 0.3rem;
+    background: #0f172a; border: 1px solid #38bdf8; border-radius: 0.5rem; padding: 0.3rem; box-shadow: 0 8px 18px rgba(0,0,0,0.55); }
+  .rate-menu.left { left: 0; } .rate-menu.right { right: 0; }
+  .rate-menu button { margin: 0; padding: 0.45rem 0.3rem; font-size: 0.82rem; background: #334155; color: #e2e8f0; }
+  .rate-menu button.active { background: #0284c7; color: #fff; }
   .speed-bar button { margin: 0; padding: 0.35rem 0.3rem; font-size: 0.82rem; background: #334155; color: #cbd5e1; }
   .speed-bar button.active { background: #0284c7; color: #fff; }
   .vol-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
@@ -147,7 +155,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.10</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.11</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -185,9 +193,10 @@
       <button type="button" id="shuffleBtn" class="btn-secondary toggle-btn" onclick="toggleMode('shuffle')">Aleatorio</button>
     </div>
     <div class="speed-bar" id="speedBar">
-      <button type="button" data-rate="slow" onclick="setRate('slow')">🐢 Lento</button>
-      <button type="button" data-rate="normal" onclick="setRate('normal')">Normal</button>
-      <button type="button" data-rate="fast" onclick="setRate('fast')">🐇 Rápido</button>
+      <button type="button" data-rate="slow" title="Mantén apretado para más lento">🐢 Lento</button>
+      <button type="button" data-rate="normal">Normal</button>
+      <button type="button" data-rate="fast" title="Mantén apretado para más rápido">🐇 Rápido</button>
+      <div id="rateMenu" class="rate-menu hidden"></div>
     </div>
     <div class="vol-row">
       <label for="vol" title="Volumen">🔊</label>
@@ -498,16 +507,46 @@ function cycleLoop() {
   showToast({ continuo: 'Continuo: al acabar pasa al siguiente.', repetir: 'Repetir: vuelve a sonar el mismo.', parar: 'Parar al acabar: se detiene al terminar.' }[modes.loop]);
 }
 // velocidad de reproducción (sin cambiar el tono de la voz)
-const RATES = { slow: 0.85, normal: 1, fast: 1.25 };
+// tocar = Lento / Normal / Rápido · mantener apretado Lento o Rápido = despliega «+1» y «+2» (más lento / más rápido)
+const RATES = { slow2: 0.65, slow1: 0.75, slow: 0.85, normal: 1, fast: 1.25, fast1: 1.5, fast2: 1.75 };
+const RATE_LABELS = { slow: '🐢 Lento', slow1: '🐢 Lento +1', slow2: '🐢 Lento +2', normal: 'Normal', fast: '🐇 Rápido', fast1: '🐇 Rápido +1', fast2: '🐇 Rápido +2' };
 let rateKey = load('mireproductor-velocidad', 'normal');
+if (!RATES[rateKey]) rateKey = 'normal';
 function applyRate() { audio.defaultPlaybackRate = audio.playbackRate = RATES[rateKey] || 1; }
-function setRate(k) { rateKey = k; save('mireproductor-velocidad', k); applyRate(); paintModes(); }
+function setRate(k) { rateKey = k; save('mireproductor-velocidad', k); applyRate(); closeRateMenu(); paintModes(); }
+const rateGroup = k => k.replace(/\d$/, '');   // slow1 → slow
+function openRateMenu(base) {
+  const m = document.getElementById('rateMenu');
+  m.className = 'rate-menu ' + (base === 'slow' ? 'left' : 'right');
+  m.innerHTML = [base + '1', base + '2'].map(k => `<button type="button" class="${k === rateKey ? 'active' : ''}" onclick="setRate('${k}')">+${k.slice(-1)} · ${String(RATES[k]).replace('.', ',')}x</button>`).join('');
+}
+function closeRateMenu() { document.getElementById('rateMenu').classList.add('hidden'); }
+(function setupSpeedBar() {
+  const bar = document.getElementById('speedBar');
+  let timer = null, long = false;
+  bar.querySelectorAll('button[data-rate]').forEach(b => {
+    const base = b.dataset.rate;
+    b.addEventListener('pointerdown', () => {
+      long = false; clearTimeout(timer);
+      if (base !== 'normal') timer = setTimeout(() => { long = true; openRateMenu(base); }, 550);
+    });
+    const cancel = () => clearTimeout(timer);
+    b.addEventListener('pointerup', cancel); b.addEventListener('pointerleave', cancel); b.addEventListener('pointercancel', cancel);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('click', () => { if (long) { long = false; return; } setRate(base); });
+  });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#speedBar')) closeRateMenu(); });
+})();
 audio.addEventListener('loadedmetadata', applyRate);
 function paintModes() {
   const lb = document.getElementById('loopBtn');
   lb.textContent = LOOP_MODES[modes.loop];
   lb.className = 'btn-secondary loop-btn' + (modes.loop === 'repetir' ? ' repeat' : modes.loop === 'parar' ? ' stop' : '');
-  document.querySelectorAll('#speedBar button').forEach(b => b.classList.toggle('active', b.dataset.rate === rateKey));
+  document.querySelectorAll('#speedBar button[data-rate]').forEach(b => {
+    const on = b.dataset.rate === rateGroup(rateKey);
+    b.classList.toggle('active', on);
+    b.textContent = on ? RATE_LABELS[rateKey] : RATE_LABELS[b.dataset.rate];
+  });
   document.getElementById('shuffleBtn').classList.toggle('on', modes.shuffle);
 }
 function setVolume(v) { volume = v; audio.volume = v / 100; save('mireproductor-volumen', v); }
@@ -802,7 +841,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.10', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.11', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
