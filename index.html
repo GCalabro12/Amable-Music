@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.9</title>
+<title>Mi Reproductor App v1.10</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -113,6 +113,9 @@
   @keyframes slide-from-left { from { transform: translateX(-40px); opacity: 0.3; } to { transform: none; opacity: 1; } }
   .slide-in-right { animation: slide-from-right 0.22s ease-out; }
   .slide-in-left { animation: slide-from-left 0.22s ease-out; }
+  .song-thumb.song-num { font-size: 1.05rem; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; }
+  .song-item.selected .song-thumb.song-num { background: #0284c7; border-color: #0284c7; color: #fff; }
+  .np-num { color: #38bdf8; font-variant-numeric: tabular-nums; margin-right: 0.15rem; }
   .song-thumb { flex-shrink: 0; width: 44px; height: 44px; object-fit: cover; border-radius: 0.35rem; border: 1px solid #334155; background: #0f172a; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
   .song-title { font-size: 0.9rem; color: #e2e8f0; }
   .song-item.selected .song-title { color: #38bdf8; font-weight: 700; }
@@ -144,7 +147,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.9</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.10</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -516,7 +519,7 @@ function paintPlayBtn() {
 function paintNowPlaying() {
   const sec = sectionOf(viewSection);
   const s = playingSection === viewSection ? sec.items[current] : null;
-  document.getElementById('npTitle').textContent = s ? s.title : (sec.items.length ? 'Elige un audio' : 'Aún no hay audios');
+  document.getElementById('npTitle').innerHTML = s ? `<span class="np-num">${current + 1}/${sec.items.length}</span> ${esc(s.title)}` : (sec.items.length ? 'Elige un audio' : 'Aún no hay audios');
   updateMediaSession();
 }
 
@@ -529,7 +532,7 @@ function renderList() {
   box.innerHTML = sec.items.map((s, i) => {
     const sel = here && i === current;
     const icon = sel && !audio.paused ? '🔊 ' : '';
-    return `<div class="song-item${sel ? ' selected' : ''}" data-i="${i}"><span class="drag-handle" title="Arrastra para ordenar" aria-label="Arrastra para ordenar">⠿</span>${thumbHtml(sunoCover(s.suno))}<span class="song-title">${icon}${esc(s.title)}</span><span class="song-plays">(${plays[s.file] || 0})</span></div>`;
+    return `<div class="song-item${sel ? ' selected' : ''}" data-i="${i}"><span class="drag-handle" title="Arrastra para ordenar" aria-label="Arrastra para ordenar">⠿</span><span class="song-thumb song-num">${i + 1}</span><span class="song-title">${icon}${esc(s.title)}</span><span class="song-plays">(${plays[s.file] || 0})</span></div>`;
   }).join('');
 }
 const songListEl = document.getElementById('songList');
@@ -556,6 +559,7 @@ songListEl.addEventListener('pointermove', e => {
   const others = [...songListEl.querySelectorAll('.song-item:not(.dragging)')];
   const before = others.find(it => { const r = it.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
   if (before) songListEl.insertBefore(dragState.item, before); else songListEl.appendChild(dragState.item);
+  songListEl.querySelectorAll(".song-num").forEach((n, k) => { n.textContent = k + 1; });
   if (e.clientY < 70) window.scrollBy(0, -10); else if (e.clientY > innerHeight - 70) window.scrollBy(0, 10);
 });
 function endDrag(e) {
@@ -568,7 +572,7 @@ function endDrag(e) {
   save('mireproductor-orden-' + viewSection, order);
   if (playingFile) { current = order.indexOf(playingFile); save('mireproductor-actual-' + viewSection, current); shuffleHistory = []; }
   suppressClick = true; setTimeout(() => { suppressClick = false; }, 80);
-  renderList();
+  renderList(); paintNowPlaying();
 }
 songListEl.addEventListener('pointerup', endDrag);
 songListEl.addEventListener('pointercancel', endDrag);
@@ -798,7 +802,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.9', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.10', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
