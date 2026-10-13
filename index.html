@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.7</title>
+<title>Mi Reproductor App v1.8</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -98,6 +98,14 @@
   .song-item:hover { background: #334155; }
   .song-item.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
   #sunoList .song-item.selected { border-color: #a78bfa; background: rgba(167, 139, 250, 0.12); }
+  .drag-handle { flex-shrink: 0; width: 1.6rem; margin: -0.5rem 0 -0.5rem -0.3rem; align-self: stretch; display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; color: #64748b; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .song-item.dragging { opacity: 0.85; border-color: #38bdf8; background: #334155; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+  .song-item.dragging .drag-handle { color: #38bdf8; cursor: grabbing; }
+  @keyframes slide-from-right { from { transform: translateX(40px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+  @keyframes slide-from-left { from { transform: translateX(-40px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+  .slide-in-right { animation: slide-from-right 0.22s ease-out; }
+  .slide-in-left { animation: slide-from-left 0.22s ease-out; }
   .song-thumb { flex-shrink: 0; width: 44px; height: 44px; object-fit: cover; border-radius: 0.35rem; border: 1px solid #334155; background: #0f172a; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
   .song-title { font-size: 0.9rem; color: #e2e8f0; }
   .song-item.selected .song-title { color: #38bdf8; font-weight: 700; }
@@ -129,11 +137,12 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.7</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.8</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
+  <p class="hint" style="text-align:center; margin-top:0.8rem">Desliza el dedo a los lados para pasar de una pantalla a otra.</p>
 
   <button id="installBtnHome" class="btn-outline hidden" onclick="doInstall()">📲 Instalar la app</button>
   <details class="backup-box">
@@ -170,7 +179,7 @@
       <input type="range" id="vol" min="0" max="100" step="1" value="80" oninput="setVolume(+this.value)" aria-label="Volumen">
     </div>
   </div>
-  <p style="text-align:left; margin:0.2rem 0 0;">Toca para escuchar (número de reproducciones)</p>
+  <p style="text-align:left; margin:0.2rem 0 0;">Toca para escuchar (número de reproducciones). Arrastra los puntitos ⠿ para ordenar.</p>
   <div class="song-list" id="songList"></div>
   <p class="hint">Siguen sonando con la pantalla apagada y se controlan desde la pantalla de bloqueo.</p>
   <button onclick="goHome()" class="btn-outline">Volver a inicio</button>
@@ -240,7 +249,12 @@ const SECTIONS = [
   ] },
   { key: 'resumen', title: 'Resúmenes de libros', icon: '📖', items: [
     { file: 'resumen/La practica integral de vida (Resumen libro).m4a', title: 'La práctica integral de vida (Resumen del libro)' },
-    { file: 'resumen/Flow la psicologia de las experiencias optimas (Resumen libro).m4a', title: 'Flow: la psicología de las experiencias óptimas (Resumen del libro)' }
+    { file: 'resumen/Flow la psicologia de las experiencias optimas (Resumen libro).m4a', title: 'Flow: la psicología de las experiencias óptimas (Resumen del libro)' },
+    { file: 'resumen/El arte de lo imposible (Resumen libro).m4a', title: 'El arte de lo imposible (Resumen del libro)' },
+    { file: 'resumen/Rey Guerrero Mago Amante (Resumen libro).m4a', title: 'Rey, Guerrero, Mago, Amante (Resumen del libro)' },
+    { file: 'resumen/En busca de la totalidad (Resumen libro).m4a', title: 'En busca de la totalidad (Resumen del libro)' },
+    { file: 'resumen/Iron John (Resumen libro).m4a', title: 'Iron John, Juan de Hierro (Resumen del libro)' },
+    { file: 'resumen/El juego interior del tenis (Resumen libro).m4a', title: 'El juego interior del tenis (Resumen del libro)' }
   ] }
 ];
 
@@ -327,6 +341,32 @@ function showScreen(id) {
 }
 function goHome() { renderHome(); showScreen('stepHome'); }
 
+/* Deslizar a los lados: Inicio ↔ cada sección ↔ Suno */
+const pageOrder = () => ['home', ...SECTIONS.map(s => s.key), 'suno'];
+const currentPage = () => screen === 'stepHome' ? 'home' : screen === 'stepSuno' ? 'suno' : viewSection;
+function goPage(p, dir) {
+  if (p === 'home') goHome(); else if (p === 'suno') openSunoScreen(); else openSection(p);
+  const card = document.getElementById(screen);
+  card.classList.remove('slide-in-left', 'slide-in-right'); void card.offsetWidth;
+  card.classList.add(dir > 0 ? 'slide-in-right' : 'slide-in-left');
+}
+let swipe = null;
+document.addEventListener('touchstart', e => {
+  swipe = null;
+  if (e.touches.length !== 1 || dragState) return;
+  if (e.target.closest('input, textarea, select, .drag-handle, .install-overlay')) return;
+  swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  const s0 = swipe; swipe = null;
+  if (!s0 || dragState) return;
+  const dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y;
+  if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - s0.t > 800) return;
+  if (MODALS.some(id => !document.getElementById(id).classList.contains('hidden'))) return;
+  const order = pageOrder(), j = order.indexOf(currentPage()) + (dx < 0 ? 1 : -1);
+  if (j >= 0 && j < order.length) goPage(order[j], dx < 0 ? 1 : -1);
+}, { passive: true });
+
 function renderHome() {
   document.getElementById('sectionButtons').innerHTML = SECTIONS.map(s =>
     `<button type="button" class="section-btn" onclick="openSection('${s.key}')"><span class="s-icon">${s.icon}</span><span class="s-text">${esc(s.title)}<span class="s-count">${plural(s.items.length, 'audio', 'audios')}</span></span></button>`
@@ -341,7 +381,13 @@ function renderHome() {
 
 /* ---------- REPRODUCTOR DE AUDIOS PROPIOS ---------- */
 const audio = document.getElementById('audio');
-const sectionOf = key => SECTIONS.find(s => s.key === key) || SECTIONS[0];
+// cada sección se ve en el orden que Gustavo elige arrastrando (⠿); lo nuevo va al final
+function orderedItems(sec) {
+  const order = load('mireproductor-orden-' + sec.key, []);
+  const pos = f => { const i = order.indexOf(f); return i < 0 ? order.length + sec.items.findIndex(x => x.file === f) : i; };
+  return sec.items.slice().sort((a, b) => pos(a.file) - pos(b.file));
+}
+const sectionOf = key => { const s = SECTIONS.find(x => x.key === key) || SECTIONS[0]; return { ...s, items: orderedItems(s) }; };
 let viewSection = SECTIONS[0].key;   // la sección que se ve
 let playingSection = null;           // la sección de la que suena el audio
 let current = -1;                    // índice del audio que suena (en playingSection)
@@ -445,6 +491,7 @@ function paintNowPlaying() {
 }
 
 function renderList() {
+  if (dragState) return;   // no repintar mientras se arrastra
   const sec = sectionOf(viewSection);
   const box = document.getElementById('songList');
   if (!sec.items.length) { box.innerHTML = '<div class="empty-list">Aún no hay audios en esta sección.</div>'; return; }
@@ -452,14 +499,49 @@ function renderList() {
   box.innerHTML = sec.items.map((s, i) => {
     const sel = here && i === current;
     const icon = sel && !audio.paused ? '🔊 ' : '';
-    return `<div class="song-item${sel ? ' selected' : ''}" data-i="${i}">${thumbHtml(sunoCover(s.suno))}<span class="song-title">${icon}${esc(s.title)}</span><span class="song-plays">(${plays[s.file] || 0})</span></div>`;
+    return `<div class="song-item${sel ? ' selected' : ''}" data-i="${i}"><span class="drag-handle" title="Arrastra para ordenar" aria-label="Arrastra para ordenar">⠿</span>${thumbHtml(sunoCover(s.suno))}<span class="song-title">${icon}${esc(s.title)}</span><span class="song-plays">(${plays[s.file] || 0})</span></div>`;
   }).join('');
 }
-document.getElementById('songList').addEventListener('click', e => {
+const songListEl = document.getElementById('songList');
+let suppressClick = false;
+songListEl.addEventListener('click', e => {
+  if (suppressClick || e.target.closest('.drag-handle')) return;
   const it = e.target.closest('.song-item'); if (!it) return;
   const i = +it.dataset.i;
   if (playingSection === viewSection && i === current && audio.getAttribute('src')) togglePlay(); else loadSong(i, true);
 });
+
+/* Ordenar arrastrando los seis puntitos (⠿). El orden se guarda en el móvil, por sección. */
+let dragState = null;
+songListEl.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.drag-handle'); if (!h) return;
+  e.preventDefault();
+  try { h.setPointerCapture(e.pointerId); } catch (err) {}
+  dragState = { item: h.closest('.song-item'), id: e.pointerId };
+  dragState.item.classList.add('dragging');
+});
+songListEl.addEventListener('pointermove', e => {
+  if (!dragState || e.pointerId !== dragState.id) return;
+  e.preventDefault();
+  const others = [...songListEl.querySelectorAll('.song-item:not(.dragging)')];
+  const before = others.find(it => { const r = it.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+  if (before) songListEl.insertBefore(dragState.item, before); else songListEl.appendChild(dragState.item);
+  if (e.clientY < 70) window.scrollBy(0, -10); else if (e.clientY > innerHeight - 70) window.scrollBy(0, 10);
+});
+function endDrag(e) {
+  if (!dragState || (e && e.pointerId !== dragState.id)) return;
+  dragState.item.classList.remove('dragging');
+  dragState = null;
+  const sec = sectionOf(viewSection);
+  const playingFile = playingSection === viewSection && sec.items[current] ? sec.items[current].file : null;
+  const order = [...songListEl.querySelectorAll('.song-item')].map(el => sec.items[+el.dataset.i].file);
+  save('mireproductor-orden-' + viewSection, order);
+  if (playingFile) { current = order.indexOf(playingFile); save('mireproductor-actual-' + viewSection, current); shuffleHistory = []; }
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 80);
+  renderList();
+}
+songListEl.addEventListener('pointerup', endDrag);
+songListEl.addEventListener('pointercancel', endDrag);
 
 audio.addEventListener('play', () => { paintPlayBtn(); renderList(); });
 audio.addEventListener('pause', () => { paintPlayBtn(); renderList(); });
@@ -685,7 +767,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.7', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.8', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
