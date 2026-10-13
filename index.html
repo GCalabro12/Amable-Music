@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.4</title>
+<title>Mi Reproductor App v1.5</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -127,7 +127,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.4</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.5</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -200,7 +200,7 @@
     <p>La app no puede entrar en tu cuenta de Suno, así que no ve sola tus canciones nuevas ni los cambios de nombre. Quien la pone al día es <b>Claude</b>: lee tus workspaces en el Chrome de tu ordenador y publica la app otra vez.</p>
     <p class="sync-last" id="syncLast"></p>
     <ol class="sync-steps">
-      <li>En el <b>ordenador</b>, abre la app de Claude, pestaña <b>Code</b>, en la carpeta <b>APPs WEBs</b>.</li>
+      <li>En el <b>ordenador</b>, abre la app de Claude y entra en <b>Claude Code</b> (pestaña <b>Code</b>), en la carpeta <b>APPs WEBs</b>. <b>No sirve el chat normal de Claude</b> (pestaña Chat): no puede tocar los archivos de la app ni publicarla.</li>
       <li>Ten <b>Chrome</b> abierto con tu sesión de Suno iniciada.</li>
       <li>Pega este mensaje y envíalo:</li>
     </ol>
@@ -680,7 +680,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.4', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.5', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
