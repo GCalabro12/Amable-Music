@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.11</title>
+<title>Mi Reproductor App v1.12</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -149,13 +149,19 @@
     text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.45); opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 1200; }
   .app-toast.show { opacity: 1; }
   @media (max-width: 420px) { body { padding: 10px; } .card { padding: 1.2rem 1rem; } }
+
+  /* Sello «by Práctica Integral» (firma común de las apps, como en PC & Body-mind) */
+  .seal-wrap { margin-top: 1.4rem; text-align: center; }
+  .pi-seal { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.3px; color: #94a3b8; border: 1px solid #334155; border-radius: 999px; padding: 6px 12px; text-decoration: none; transition: color 0.2s, border-color 0.2s; }
+  .pi-seal::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+  .pi-seal:hover { color: #f8fafc; border-color: #4ade80; }
 </style>
 </head>
 <body>
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.11</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.12</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -171,6 +177,7 @@
     <p class="hint">Si no encuentras la copia, busca en el móvil o en Windows: <b>mi-reproductor-datos</b></p>
     <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)">
   </details>
+  <div class="seal-wrap"><a class="pi-seal" href="https://practicaintegral.club" target="_blank" rel="noopener">by Práctica Integral</a></div>
 </div>
 
 <!-- Sección de audios propios (Canciones de libros, Resúmenes de libros…) -->
@@ -841,7 +848,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.11', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.12', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
