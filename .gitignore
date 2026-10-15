@@ -1,0 +1,3 @@
+# Claves y credenciales: nunca al repositorio (van como secretos de GitHub)
+*firebase-adminsdk*.json
+*.key
