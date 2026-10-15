@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.15</title>
+<title>Mi Reproductor App v1.16</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -150,7 +150,22 @@
   .app-toast.show { opacity: 1; }
   @media (max-width: 420px) { body { padding: 10px; } .card { padding: 1.2rem 1rem; } }
 
-  /* Sellos (v1.15): dos botones, «by Práctica Integral» y «with Grow Panel». Código de Grow Panel\SELLO.md;
+  /* Letra / karaoke (v1.16) */
+  .prev-row.three { grid-template-columns: 1.25fr 1fr 0.9fr; }
+  .lyrics { text-align: left; background: rgba(148,163,184,0.06); border: 1px solid #334155; border-radius: 0.8rem; padding: 0.9rem 1rem 0.6rem; margin: 0 0 1rem; line-height: 1.55; }
+  .lyr-line { padding: 0.12rem 0.3rem; border-radius: 0.35rem; color: #64748b; font-size: 1.02rem; cursor: pointer; transition: color .2s, background .2s; }
+  .lyr-gap { height: 0.7rem; }
+  .lyr-par { margin: 0 0 0.8rem; font-size: 1rem; color: #64748b; }
+  .lyr-par .lyr-part { cursor: pointer; border-radius: 0.3rem; transition: color .2s, background .2s; }
+  .lyrics .past { color: #94a3b8; }
+  .lyrics .now { color: #f8fafc; background: rgba(56,189,248,0.16); }
+  .lyr-line.now { font-weight: 700; }
+  .lyr-w.sung { color: #38bdf8; }
+  .lyr-w.now { color: #fbbf24; }
+  .lyr-line.now .lyr-w:not(.sung) { color: #f8fafc; }
+  .lyr-note { font-size: 0.75rem; color: #64748b; margin-top: 0.6rem; text-align: center; }
+  .lyr-empty { color: #64748b; text-align: center; padding: 1rem 0; }
+  #sunoLyricsBox .lyr-line { color: #cbd5e1; cursor: default; }  /* Sellos (v1.15): dos botones, «by Práctica Integral» y «with Grow Panel». Código de Grow Panel\SELLO.md;
      line-height 16px para que la mini flor no haga los botones más altos (30 px, como el sello anterior) */
   .seal-wrap { margin-top: 1.4rem; text-align: center; }
   .sellos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -166,7 +181,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.15</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.16</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -203,9 +218,10 @@
       <button type="button" id="playBtn" onclick="togglePlay()" title="Reproducir / pausar" aria-label="Reproducir o pausar"><span class="ico-play"></span></button>
       <button type="button" class="btn-secondary" onclick="nextSong()" title="Siguiente" aria-label="Siguiente">➡</button>
     </div>
-    <div class="prev-row">
+    <div class="prev-row three">
       <button type="button" id="loopBtn" class="btn-secondary loop-btn" onclick="cycleLoop()" title="Toca para cambiar: Continuo, Repetir o Parar al acabar">Continuo</button>
       <button type="button" id="shuffleBtn" class="btn-secondary toggle-btn" onclick="toggleMode('shuffle')">Aleatorio</button>
+      <button type="button" id="lyricsBtn" class="btn-secondary toggle-btn" onclick="toggleLyrics()">🎤 Letra</button>
     </div>
     <div class="speed-bar" id="speedBar">
       <button type="button" data-rate="slow" title="Mantén apretado para más lento">🐢 Lento</button>
@@ -218,9 +234,10 @@
       <input type="range" id="vol" min="0" max="100" step="1" value="80" oninput="setVolume(+this.value)" aria-label="Volumen">
     </div>
   </div>
-  <p style="text-align:left; margin:0.2rem 0 0;">Toca para escuchar (número de reproducciones). Arrastra los puntitos ⠿ para ordenar.</p>
+  <div id="lyricsBox" class="lyrics hidden"></div>
+  <p id="listHelp" style="text-align:left; margin:0.2rem 0 0;">Toca para escuchar (número de reproducciones). Arrastra los puntitos ⠿ para ordenar.</p>
   <div class="song-list" id="songList"></div>
-  <p class="hint">Siguen sonando con la pantalla apagada y se controlan desde la pantalla de bloqueo.</p>
+  <p class="hint" id="listHint">Siguen sonando con la pantalla apagada y se controlan desde la pantalla de bloqueo.</p>
   <button onclick="goHome()" class="btn-outline">Volver a inicio</button>
 </div>
 
@@ -230,13 +247,15 @@
   <div class="ws-bar" id="wsBar"></div>
   <div class="suno-player">
     <div id="sunoFrameBox"><div class="suno-empty">Elige una canción de la lista</div></div>
-    <div class="prev-row suno-ctrl">
+    <div class="prev-row suno-ctrl three">
       <button type="button" id="sunoContBtn" class="btn-secondary toggle-btn" onclick="toggleSunoContinuo()">Continuo</button>
       <button type="button" class="btn-secondary" onclick="sunoNext()">⏭ Siguiente</button>
+      <button type="button" id="sunoLyricsBtn" class="btn-secondary toggle-btn" onclick="toggleSunoLyrics()">🎤 Letra</button>
     </div>
     <div id="sunoNextInfo" class="suno-next hidden" onclick="toggleSunoCountPause()"></div>
   </div>
-  <p style="text-align:left; margin:0.2rem 0 0;">Toca una canción para abrirla (número de reproducciones)</p>
+  <div id="sunoLyricsBox" class="lyrics hidden"></div>
+  <p id="sunoListHelp" style="text-align:left; margin:0.2rem 0 0;">Toca una canción para abrirla (número de reproducciones)</p>
   <div class="song-list" id="sunoList"></div>
   <p class="hint" id="sunoSyncHint"></p>
   <button type="button" class="btn-suno" onclick="openSync()">🔄 Pedir a Claude que sincronice con Suno</button>
@@ -275,16 +294,24 @@
 <button type="button" id="focusSink" class="focus-sink" tabindex="-1" aria-hidden="true"></button>
 
 <script>
+/* ---------- LETRAS (v1.16) ---------- LETRAS_SUNO: líneas de la letra de cada canción de Suno (de su ficha pública).
+   SUNO_WORDS: tiempos por palabra [texto, inicio_s, fin_s] sacados de Suno con la sesión de Gustavo (si faltan, sincronización aproximada).
+   RESUMEN_TEXTOS: texto leído en cada resumen (el que se pasó a voz en Clipchamp). */
+const LETRAS_SUNO = {"220d4d94-19ac-45cf-8c0e-41fd1235f57d":["Me enseñaron a ser duro, a no llorar jamás,","luego me pidieron suave, que no supiera luchar;","y entre el hielo y el algodón me quedé sin voz,","con el alma en una jaula y un nudo en el corazón.","En el fondo del pantano alguien me llama a mí,","un hombre cubierto de pelo que duerme desde allí.","","Cubo a cubo vacío el agua,","cubo a cubo bajo a buscarte...","","Juan de Hierro, sal de tu jaula,","dame la fuerza que el miedo me robó;","no vengo a ser bestia, vengo a ser alma,","el oro escondido que siempre fui yo.","¡Juan de Hierro!... despierta en mi voz.","","Se me escapó mi bola de oro, mi brillo de niñez,","y la llave de la jaula dormía bajo la almohada de ella;","nadie iba a dármela, tenía que robarla,","dejar la casa tibia, partir hacia la lejanía.","Me fui con el salvaje, al bosque sin final,","y aprendí que ser hombre empieza por dejar el hogar.","","Toqué la fuente de oro,","mi pelo empezó a brillar...","","Pero el oro se esconde, me tocó bajar,","pinche entre las cenizas, sirviendo en el umbral;","el camino de descenso, la humildad y el dolor,","la pena que no lloré me rompió el corazón.","Y allí aprendí el secreto que nadie me contó:","donde está mi herida, allí está mi don.","","Busqué un padre, encontré la ausencia,","busqué un rey y solo hallé silencio...","","Mi padre estaba en la fábrica, lejos de mi mano,","y crecí con hambre de un hombre que me diera su abrazo;","hoy busco a los mayores que sepan bendecir,","y seré para los jóvenes el mentor que no tuve aquí.","En el jardín de la reina conocí lo sagrado,","la mujer que no es mi madre y me mira de igual a igual.","","Caballo rojo, caballo blanco,","caballo negro, voy cabalgando;","tres colores, tres caminos,","cada uno me hace más hombre y más vivo.","","El guerrero no es violencia, es límite y es honor,","espada al servicio de algo más grande que yo...","¡Rojo, blanco y negro!","¡Rojo, blanco y negro!","","Juan de Hierro, sal de tu jaula,","dame la fuerza que el miedo me robó;","no vengo a ser bestia, vengo a ser alma,","el oro escondido que siempre fui yo.","¡Juan de Hierro!... despierta en mi voz.","","Se rompe el hechizo... el salvaje era un rey,","cubo a cubo... volví a nacer."],"25f447c2-7463-469c-9f91-ef70fdb51a96":["Respira profundo, siente el lugar,","deja que el mundo empiece a hablar.","No luches más contra lo que hay en ti,","hazle un espacio y déjalo fluir.","El dolor es un huésped que llama a la puerta,","no le cierres el paso, mantén el alma abierta.","Acepta la lluvia, acepta la dolor,","es parte del viaje, es algo natural.","","Y gira el exaflex, encuentra tu centro,","seis caminos hacia un mismo encuentro.","Flexibilidad para poder caminar,","con aquello que duele y lo que quieres amar.","No tienes que huir, no te tienes que esconder,","solo abre los brazos y empieza a ser.","","Tus pensamientos no son la verdad,","solo son palabras en la inmensidad.","Míralos pasar desde tu balcón,","tú eres el cielo, no el nubarrón.","No eres tu angustia, no eres tu ayer,","eres el espacio donde todo puede ser.","Un observador en medio del mar,","mirando las olas venir y marchar.","","Y gira el exaflex, encuentra tu centro,","seis caminos hacia un mismo encuentro.","Flexibilidad para poder caminar,","con aquello que duele y lo que quieres amar.","No tienes que huir, no te tienes que esconder,","solo abre los brazos y empieza a ser.","","Ahora pregúntate, en el corazón:","¿Qué es lo que te enciende? ¿Cuál es tu razón?","Encuentra tus faros en la oscuridad,","aquello que te llena de autenticidad.","Y luego da un paso, con miedo o sin él,","camina tu ruta, mantente fiel.","La acción comprometida te invita a saltar,","hacia esa vida que quieres crear.","","Acepta... lo que no puedes cambiar.","Sepárate... de lo que te quiere enredar.","Siente el ahora... despierta en tu piel.","Y actúa... sabiendo que tú eres el timonel.","","El exaflex gira...","Tu mente respira...","Tú eres el contexto...","Tú eres la vida...","Gira el exaflex, y empieza otra vez."],"2c0eeb60-8973-4117-89e2-9ec33e11b380":["Me contaron mil cuentos de mares partidos,","de cielos lejanos y dioses dormidos;","no tengo que creerlos para poder llegar,","la Totalidad no se cree, se aprende a mirar.","Está aquí, a mi lado, metida en mi piel,","y nadie me enseñó dónde buscarla bien.","","Cinco puertas, un mismo hogar,","despertar, crecer, limpiar, mostrar y abrir...","","Un solo sabor, un solo mar,","la ola descubre que es el océano total;","nada me falta, nada está fuera,","soy el que mira y el mundo entero.","Un solo sabor... aquí está.","","Despierto en lo ordinario, en lo sutil después,","en lo causal sin forma, vacío y sin por qué;","y luego está el Testigo, que mira sin mirar,","el cielo que no cambia aunque pasen nubes mil.","Pregúntate quién mira, quién siente, quién está,","y ese \"Yo Soy\" desnudo te empieza a liberar.","","Pero el que despierta también ha de crecer,","que el lugar desde donde miras decide lo que ves...","","Del rojo mágico al ámbar de la fe,","del naranja que razona al verde que ama a cien;","y llega el turquesa, que abraza lo anterior,","trasciende y lo incluye, sin juicio y sin rencor.","No es un trono de dominio ni escalera de poder,","es semilla que se abre en el árbol que va a ser.","","Lo que me molesta en ti me pertenece a mí,","vengo a recoger mis sombras, las quiero de aquí...","","Lo describo en tercera, le hablo cara a cara,","lo hago mío en primera y el fuego se separa;","la sombra que negaba ya no me va a mandar,","la energía que encerraba vuelve a respirar.","Y miro en cuatro caras: el yo y el nosotros,","el cuerpo y los sistemas, la verdad en todos.","","No tengo una sola mente, tengo muchas por abrir:","la que piensa, la que siente, la que sabe convivir,","la que ve la belleza, la que elige el bien...","cada una es una flor que necesita crecer.","","Despertar, crecer, limpiar,","mostrar y abrir,","cinco caminos...","para volver a mí.","","Un solo sabor, un solo mar,","la ola descubre que es el océano total;","nada me falta, nada está fuera,","soy el que mira y el mundo entero.","Un solo sabor... aquí está.","","No hay que buscarlo lejos... ya estaba aquí,","gran amor, gran gozo... siempre fui así."],"3658c7da-ef2c-40da-b425-f9c3c38d333a":["Tenía un sueño en un cajón","y mil propósitos de enero,","quería todo de un tirón","y me cansaba el primero.","Hasta que entendí, despacito,","que una meta es una flor:","no se grita, no se exige,","se cuida con amor.","","Después del café,","justo después,","un gesto pequeño","que cabe en mis pies…","","Riega tu meta, poquito a poco,","una gota cada día, sin prisa y sin agobio.","Si un día se te olvida, no pasa nada,","mañana vuelve el agua… ¡metas amables!","","El lunes me comprometo,","cuántas veces, cuál será,","y en el calendario dejo","macetas de verdad.","Mi guía es el palo firme","que sostiene el tallo al sol,","para que crezca derecha","aunque sople el viento atroz.","","Rojo si hay tensión,","azul si hay cansancio,","verde si hay calma,","amarillo si hay canto…","Cada emoción es abono","para mi meta.","","Riega tu meta, poquito a poco,","una gota cada día, sin prisa y sin agobio.","Si un día se te olvida, no pasa nada,","mañana vuelve el agua… ¡metas amables!","Riega tu meta, mírala crecer,","lo que haces cada día es lo que vas a ser."],"3c624596-97df-4d3f-a318-220e627a4c0a":["La mente se dispersa, mil ruidos a la vez,","el móvil en la mano, el miedo en el revés;","si todo es demasiado, me quiebra la ansiedad,","si todo es tan sencillo, me duerme la verdad.","","Busco la línea fina, el filo del cristal,","donde el reto y mi fuerza se miran por igual...","","Y entro en el flow, el reloj se va,","no existe el mañana, no pesa el ayer;","solo estoy yo, con lo que hago aquí,","mi atención entera, todo late en mí.","Flow, flow, me dejo llevar,","donde el tiempo desaparece, vuelvo a respirar.","","Una meta muy clara, un paso y otro más,","la respuesta inmediata me dice dónde vas;","no quiero recompensas, el premio es el camino,","convierto lo pequeño en un juego divino.","","Si el reto se me queda pequeño, subo un nivel,","si pesa demasiado, aprendo a crecer...","","Y entro en el flow, el reloj se va,","no existe el mañana, no pesa el ayer;","solo estoy yo, con lo que hago aquí,","mi atención entera, todo late en mí.","Flow, flow, me dejo llevar,","donde el tiempo desaparece, vuelvo a respirar.","","No es la suerte, no es la fortuna,","es la atención, como la luna,","que ordena el mar dentro de mí...","el caos se calma... cuando estoy aquí.","","Y entro en el flow, el reloj se va,","no existe el mañana, no pesa el ayer;","solo estoy yo, con lo que hago aquí,","mi atención entera, todo late en mí.","Flow, flow, me dejo llevar,","donde el tiempo desaparece, vuelvo a respirar.","","Ni ansiedad... ni aburrimiento,","solo el flow... solo el momento."],"b9a93f98-044f-4aba-b800-9be0c957eab0":["\"Mantén firme la muñeca\", \"dobla bien las rodillas\",","\"¡qué torpe eres, otra vez!\", \"tu abuela lo haría mejor\";","¿quién le está hablando a quién? ¿quién regaña en mi cabeza?","hay un yo que da las órdenes y otro yo que lo ejecuta.","El primero solo habla, el segundo sabe hacer,","y el que manda no se fía del que juega de verdad.","","Cuanto más lo fuerzo, más lo pierdo,","cuanto más aprieto, menos vuelo...","","Bote... y golpe,","calla la voz que juzga, deja que el cuerpo responda;","bote... y golpe,","mira la pelota girar, confía y suéltalo ya,","que el que sabe jugar... ya está en mí.","","Mi segundo yo lo escucha todo, nunca olvida nada,","le basta una sola vez para aprender la jugada;","no es sordo ni es torpe, no le hace falta un grito,","le sobra la tensión que mi miedo le ha metido.","Aprieto la mandíbula, me tenso por no fallar,","y es justo ese esfuerzo el que me hace la red tocar.","","No es bueno ni es malo,","solo es lo que está pasando...","","Quito la etiqueta, dejo de juzgar,","ya no digo \"lo hice fatal\", digo \"voy a observar\";","la raqueta llega tarde, el golpe sale alto,","y al verlo con calma el cuerpo se corrige solo.","No hace falta pelearse con el gesto que no sale,","mirarlo tal como es ya lo cambia y ya lo sabe.","","Las costuras de la bola,","dando vueltas, una a una...","","Como un niño que aprende a andar sin manual,","cae y se levanta sin pensarse fracasar;","le doy a mi cuerpo una imagen clara,","lo que quiero lo dibujo, y dejo que se haga.","El rival no es mi enemigo, es la ola que esperaba,","me regala el obstáculo que saca lo que guardaba.","","No hay pasado en la jugada,","no hay marcador, no hay mañana,","solo la bola que viene,","solo el instante que tiene...","","Mente quieta, cuerpo libre,","la atención se vuelve un río,","y en el silencio de dentro","gano el juego verdadero.","","Bote... y golpe,","calla la voz que juzga, deja que el cuerpo responda;","bote... y golpe,","mira la pelota girar, confía y suéltalo ya,","que el que sabe jugar... ya está en mí.","","No me estorbo... me dejo ser,","el juego interior... lo gano otra vez."],"b9d63025-830e-4bdb-9d22-2d4701c6adeb":["No busques un salto, no intentes volar,","el uno por ciento te hará progresar.","El tiempo es un socio si sabes sumar,","pequeñas acciones que van a estallar.","Olvida la meta, enfoca el motor,","es tu día a día tu gran constructor.","","No subes al pico de tu aspiración,","te caes al nivel de tu repetición.","Si quieres cambiar a la persona de ayer,","no es lo que quieres... es quién quieres ser.","","Hazlo evidente (que esté en tu visión),","Hazlo atractivo (que llame a la acción),","Hazlo sencillo (sin mucha fricción),","Haz que te premie (con satisfacción).","Son pasos pequeños, es tu nuevo poder,","Hábitos atómicos para vencer.","","Apila tu magia, enlaza el ayer,","después del café, algo nuevo que hacer.","Dos minutos bastan para arrancar,","rompe la inercia, empieza a rodar.","A veces parece que nada se ve,","el hielo no funde, pero ten fe.","","No subes al pico de tu aspiración,","te caes al nivel de tu repetición.","Si quieres cambiar a la persona de ayer,","no es lo que quieres... es quién quieres ser.","","Hazlo evidente (que esté en tu visión),","Hazlo atractivo (que llame a la acción),","Hazlo sencillo (sin mucha fricción),","Haz que te premie (con satisfacción).","Son pasos pequeños, es tu nuevo poder,","Hábitos atómicos para vencer.","","Cada pequeña acción...","es un voto a tu favor.","La curva se eleva,","encuentras tu propio valor.","(¡El uno por ciento!)","(¡Tu nuevo cimiento!)","","¡Hazlo evidente!","¡Hazlo atractivo!","¡Hazlo sencillo!","¡Haz que te premie con satisfacción!","Son pasos pequeños, es tu nuevo poder,","Hábitos atómicos para vencer.","","Solo el uno por ciento...","Pequeñas acciones, un gran movimiento...","Tus sistemas... tu identidad...","Hábitos atómicos..."],"be870909-6eb1-4e3e-9dcf-f231d0a1afc7":["Me levanto con prisa, con el alma dormida,","un pedazo de mí corre solo por la vida;","cuido mucho la mente, me olvido del cuerpo,","y la sombra me espera detrás del espejo.","","No hay que hacerlo todo, basta un minuto,","una chispa en cada parte enciende el conjunto...","","Cuerpo que respira, mente que despierta,","espíritu que abraza, sombra que se acerca;","cuatro puertas abiertas, un solo camino,","práctica integral, vuelvo a ser yo mismo.","Cuerpo, mente, alma y sombra, oh-oh,","todo late en la misma ola.","","Lo que odio en el otro me lo estoy gritando,","lo miro, le hablo, y lo voy abrazando;","yo, nosotros, el mundo, el mapa completo,","cada parte que cuido me vuelve más entero.","","No busco ser perfecto, busco estar presente,","un paso cada día y florece la mente...","","Cuerpo que respira, mente que despierta,","espíritu que abraza, sombra que se acerca;","cuatro puertas abiertas, un solo camino,","práctica integral, vuelvo a ser yo mismo.","Cuerpo, mente, alma y sombra, oh-oh,","todo late en la misma ola.","","Respira... el cuerpo es tu casa,","observa... la mente que pasa,","descansa... en lo que siempre está,","abraza tu sombra... y vas a volar.","","Cuerpo que respira, mente que despierta,","espíritu que abraza, sombra que se acerca;","cuatro puertas abiertas, un solo camino,","práctica integral, vuelvo a ser yo mismo.","Cuerpo, mente, alma y sombra, oh-oh,","todo late en la misma ola.","","Un minuto basta... para empezar,","cuatro puertas... un mismo hogar."],"c18a47a6-bf76-4232-b88e-30946c0d86df":["Empezó con una pregunta, un \"¿y si lo intento?\",","una chispa pequeñita encendida por dentro;","cruzo lo que me gusta, junto pieza con pieza,","y de tanta curiosidad nació mi certeza.","No esperé a la pasión sentado en el sofá,","la fui buscando cerca, la encontré al caminar.","","Curiosidad que se vuelve pasión,","pasión que encuentra su misión...","","Sigue la chispa, sigue la luz,","que lo imposible lo escribes tú;","curiosidad, pasión y propósito,","paso pequeño, sueño gigante,","sigue la chispa, sigue adelante.","","Arriba un gran propósito que cambia el mundo entero,","en medio metas duras que me exigen lo primero;","y abajo cada día una meta clara y breve,","que así se sube una montaña, paso a paso y con nieve.","Escribo cada noche lo que haré al despertar,","que una mente con rumbo no se deja arrastrar.","","Autonomía para elegir,","maestría para seguir...","","Las agallas no se heredan, se entrenan como un brazo,","aguantar el miedo un rato, ser constante en el ocaso;","callar la voz que dice \"tú no puedes, ni lo sueñes\",","y cuidar el descanso, que también te hace fuerte.","Aprender cada mañana, mente siempre en crecimiento,","estirarme un cuatro por ciento, ni más ni menos, ese es mi intento.","","Ni tan fácil que me aburra,","ni tan duro que me hunda...","","La creatividad no es magia, es mirar con otros ojos,","conectar ideas sueltas, convertir piedras en tesoros;","y si quiero entrar en flujo, preparo bien el terreno:","una meta, mil sentidos, sin el móvil en el pecho.","Respuesta inmediata, riesgo justo y atención,","y el mundo desaparece, solo queda la acción.","","Primero la lucha, cuando todo me pesa,","la mente se satura, la duda me rodea;","después suelto y respiro, salgo a caminar,","la tensión se despeja, dejo de forzar.","","Y llega el flujo, el tiempo se va,","lo que costaba un mundo sale sin pensar;","luego descanso, que no es rendición,","recargo la energía... para otra misión.","","Sigue la chispa, sigue la luz,","que lo imposible lo escribes tú;","curiosidad, pasión y propósito,","paso pequeño, sueño gigante,","sigue la chispa, sigue adelante.","","Lucha, suelta, fluye, descansa...","lucha, suelta, fluye, descansa...","lo imposible... es lo que aún no se hizo,","y la chispa... siempre regresa."],"d8af5712-a6d7-4562-b29b-b621b03f23bb":["Fui un niño con corona que no supo crecer,","quise que me admiraran sin aprender a ser;","nadie me dio el rito, nadie me enseñó a cruzar","la puerta entre el muchacho y el hombre de verdad.","Hoy me miro al espejo y me toca a mí","hacer la iniciación que nunca recibí.","","Cuatro fuegos en el centro,","cuatro voces aquí dentro...","","Rey que bendice, Guerrero que protege,","Mago que comprende, Amante que siente;","cuatro coronas, un solo corazón,","de niño perdido a hombre en su misión.","","El Rey pone el orden, sostiene su lugar,","mira a cada uno y lo sabe bendecir;","si se vuelve tirano, aplasta lo que ama,","si se hace pequeño, se apaga su llama.","El Guerrero decide, corta lo que sobra,","sirve a una causa que es mayor que su obra.","","Ni sádico ni esclavo,","límite firme y mano clara...","","El Mago observa en calma lo que nadie ve,","contiene la tormenta y la sabe entender;","si usa lo que sabe para herir y dominar,","se vuelve manipulador, se olvida de cuidar.","Si niega lo que pasa, se esconde en su inocencia,","y pierde la llave de su propia conciencia.","","Saber que transforma,","mirada que no se esconde...","","El Amante despierta los sentidos y la piel,","la música, la tierra, la belleza y el querer;","si no conoce límites, se ahoga en el placer,","si se apaga por dentro, ya no sabe arder.","Él une lo que el resto parte en dos,","le da sabor al mundo, le da alma a la voz.","","Guerrero sin Amante se vuelve de hielo,","Amante sin Guerrero se pierde en su anhelo;","Mago sin Rey manipula el camino,","y un Rey sin los otros se vuelve asesino...","","Que se miren, que se abracen,","que en mi pecho se equilibren,","cuatro fuerzas que se cuidan,","cuatro fuerzas que me guían.","","Rey que bendice, Guerrero que protege,","Mago que comprende, Amante que siente;","cuatro coronas, un solo corazón,","de niño perdido a hombre en su misión.","","Orden, acción, conciencia y pasión...","cuatro coronas... un corazón."],"fd1636fa-59c8-44d1-910b-c14302c97c51":["Muevo el cuerpo al despertar, siento el pulso y el aliento,","","la energía empieza a andar, presente en el movimiento.","","Despliego la mente hoy, mi mirada se abre al mundo,","","entiendo mejor quién soy, voy cruzando lo profundo.","","Mente, cuerpo y luz en conexión,","","sano la sombra en mi interior.","","Cuatro módulos en sincronía,","","para despertar en el nuevo día.","","Somos el todo, somos la red,","","más allá del muro y de la sed.","","Sombra y espíritu en alineación,","","viviendo la vida en integración.","","¡Abre la mente, siente la piel,","","sé la conciencia en este papel!","","Miro la sombra con valor, el miedo que escondí ayer,","","lo abrazo sin más temor, para poder comprender.","","Respiro en el espíritu, presencia pura y sagrada,","","se expande mi plenitud, la ilusión queda borrada.","","Un paso breve, una práctica más,","","micromomentos para hallar la paz.","","No es perfeccionismo, es evolucionar,","","cuerpo, mente y alma en el mismo altar.","","Somos el todo, somos la red,","","más allá del muro y de la sed.","","Sombra y espíritu en alineación,","","viviendo la vida en integración.","","¡Abre la mente, siente la piel,","","sé la conciencia en este papel!","","Cuatro caminos, un solo ser...","","Conciencia viva al renacer.","","Integra todo...","","Paz en la mente...","","Luz en el ser."],"feb00bda-927a-407d-b55a-6e8db9131422":["Me dijeron que no, que eso no era para mí,","que los sueños tan grandes no se cumplen aquí;","pero tengo una chispa, se llama curiosidad,","la sigo paso a paso hasta hacerla verdad.","","De la duda a la pasión,","de la pasión a una misión...","","¡Un cuatro por ciento más!","Un poquito más allá,","cada día me estiro y no me rompo, voy a llegar;","lo imposible es solo algo","que nadie hizo jamás,","y yo lo voy a hacer... ¡un cuatro por ciento más!","","Una meta gigante, mil metas de un día,","la constancia en silencio es mi mejor valentía;","si me caigo, me levanto, si me bloqueo, aprendo,","la lucha es solo el puerto antes del vuelo.","","De la duda a la pasión,","de la pasión a una misión...","","¡Un cuatro por ciento más!","Un poquito más allá,","cada día me estiro y no me rompo, voy a llegar;","lo imposible es solo algo","que nadie hizo jamás,","y yo lo voy a hacer... ¡un cuatro por ciento más!","","Primero la lucha, después soltar,","luego el flujo que me hace volar,","y al final descanso, para volver...","el ciclo me enseña a renacer.","","Lucha, suelta, fluye, descansa...","¡Lucha, suelta, fluye, descansa!","","¡Un cuatro por ciento más!","Un poquito más allá,","cada día me estiro y no me rompo, voy a llegar;","lo imposible es solo algo","que nadie hizo jamás,","y yo lo voy a hacer... ¡un cuatro por ciento más!","","Un día más... un paso más...","lo imposible... ya no lo es más."]};
+const SUNO_WORDS = {};
+const RESUMEN_TEXTOS = {"resumen/Flow la psicologia de las experiencias optimas (Resumen libro).m4a":"Flow. La psicología de las experiencias óptimas, de Mihaly Csikszentmihalyi.\n\nPrimero, la tesis central. El estado de flujo es un estado de conciencia donde la persona se absorbe por completo en una actividad, al alinear perfectamente el nivel de desafío con sus habilidades personales. Dominar la atención focalizada permite transformar las tareas cotidianas en fuentes de disfrute profundo, otorgando orden interno y felicidad genuina.\n\nSegundo, los pilares clave.\n\nUno. Equilibrio entre desafío y habilidad. Para entrar en flujo, la tarea debe exigir lo mejor de ti, sin caer en el aburrimiento, cuando el reto es muy bajo, ni en la ansiedad, cuando el reto es muy elevado.\n\nDos. Metas claras y retroalimentación inmediata. Saber exactamente qué hacer en cada instante, y recibir respuestas al momento, mantiene la mente conectada y focalizada.\n\nTres. Fusión de acción y conciencia. La atención psíquica se concentra tanto en el presente que la autocrítica y la inseguridad del ego desaparecen por completo.\n\nCuatro. Transformación de la percepción del tiempo. Las horas pueden pasar como minutos, o los segundos dilatarse. La vivencia temporal se adapta al ritmo de la inmersión.\n\nCinco. Experiencia autotélica. La actividad se convierte en su propia recompensa. No se realiza solo por un beneficio externo, sino por el gozo intrínseco de ejecutarla.\n\nY tercero, la conclusión práctica. La felicidad no es un evento pasivo que nos ocurre, sino un estado que se cultiva activamente, aprendiendo a dirigir nuestra atención consciente y a estructurar nuestros retos diarios con propósito.","resumen/El arte de lo imposible (Resumen libro).m4a":"El arte de lo imposible, de Steven Kotler.\n\nEl alto rendimiento no es un don reservado a unos pocos genios, sino una capacidad biológica que cualquiera puede entrenar. Si ordenas bien la motivación, el aprendizaje, la creatividad y el estado de flujo, puedes lograr lo que hoy te parece imposible.\n\nLa primera gran idea es apilar la motivación intrínseca. Kotler propone encadenar cinco motores internos en este orden: curiosidad, pasión, propósito, autonomía y maestría. Empiezas cruzando lo que te despierta curiosidad hasta encontrar una pasión, y después la conectas con un problema del mundo para darle propósito. Esa energía es la que te sostiene cuando aparece el esfuerzo.\n\nLa segunda idea son las metas en tres niveles. En lo más alto está el propósito masivamente transformador, que es la gran misión de tu vida. Debajo van las metas altas y difíciles, que son retos de años. Y en la base están las metas claras de cada día, pequeñas y concretas, que alimentan el flujo diario.\n\nLa tercera idea es que las agallas se pueden entrenar. La perseverancia incluye aguantar el miedo, mantener la constancia diaria, controlar la mente negativa y cuidar la recuperación, y todo eso se puede practicar como un músculo.\n\nLa cuarta idea es aprender siempre y el punto del cuatro por ciento. Con mentalidad de crecimiento, el reto ideal está aproximadamente un cuatro por ciento por encima de tu habilidad actual. Es suficiente para estirarte sin romperte, y es justo la zona que dispara el flujo.\n\nLa quinta idea es el ciclo del flujo, que tiene cuatro fases. Primero la lucha, en la que cargas información y sientes frustración. Después la liberación, en la que sueltas, cambias de actividad y descansas. Luego llega el flujo, el estado de máximo rendimiento. Y por último la recuperación, un descanso real para volver a empezar. La lucha y la recuperación no son fallos del proceso, sino parte de él.\n\nLa enseñanza práctica es seguir tu curiosidad, convertirla en propósito y estirarte un cuatro por ciento cada día. Cada mañana define una meta clara y pequeña que te exija un poco más que ayer. Cuando te bloquees, no lo veas como un fracaso, porque es la fase de lucha. Suelta, descansa y vuelve. Lo imposible se construye a base de muchos días pequeños bien hechos.","resumen/Rey Guerrero Mago Amante (Resumen libro).m4a":"Rey, guerrero, mago, amante, de Robert Moore y Douglas Gillette.\n\nMuchos hombres adultos siguen funcionando con una psicología de niño, y eso se ve en el abuso de poder, la huida del compromiso o la búsqueda de control. La madurez llega al integrar cuatro arquetipos del masculino pleno, el rey, el guerrero, el mago y el amante, y al equilibrarlos para no caer en sus sombras.\n\nLa primera gran idea es el paso del niño al hombre. Los autores describen cuatro arquetipos infantiles: el niño divino, el niño precoz, el niño edípico y el héroe. Son necesarios en su etapa, pero si no maduran se convierten en adultos inmaduros. Antes había ritos de iniciación que marcaban ese paso, y hoy, como faltan, cada uno tiene que hacer ese trabajo de forma consciente.\n\nLa segunda idea es el rey, que representa el orden y la bendición. Es el centro: pone orden, da estructura y bendice a los demás, reconociendo su valor y ayudándolos a crecer. Su sombra tiene dos caras: el tirano, que domina y aplasta, y el débil, que no asume su lugar y vive inseguro.\n\nLa tercera idea es el guerrero, que es la disciplina al servicio de algo mayor. Es energía de acción, decisión, límites claros y lealtad a una causa que va más allá del propio ego. Su sombra activa es el sádico, cruel y adicto al conflicto, y su sombra pasiva es el masoquista, que lo aguanta todo y no sabe decir que no.\n\nLa cuarta idea es el mago, que es conocimiento y conciencia. Observa, reflexiona y transforma, sabe contener la emoción, entiende lo que pasa por debajo y guía procesos de cambio. Su sombra es el manipulador, que usa el saber contra otros, y el inocente que niega, que no quiere ver ni asumir responsabilidad.\n\nLa quinta idea es el amante, que es conexión y vida. Es la energía de los sentidos, la belleza, la empatía y la pasión por estar vivo, y une lo que el resto separa. En su sombra están el amante adicto, que se pierde en placeres sin límite, y el amante impotente, que vive apagado y sin entusiasmo.\n\nLa enseñanza práctica es que ningún arquetipo funciona solo, porque se equilibran entre sí. El guerrero sin amante se vuelve frío, el amante sin guerrero se pierde, el mago sin rey manipula y el rey sin los otros tres se vuelve tirano. Pregúntate cada día cuál te falta: poner orden como el rey, actuar como el guerrero, pensar con claridad como el mago o disfrutar como el amante. Y cuando detectes una sombra, no la juzgues, porque te indica la energía que tienes que madurar.","resumen/En busca de la totalidad (Resumen libro).m4a":"En busca de la totalidad, una visión más allá de la religión, de Ken Wilber.\n\nLa verdadera espiritualidad no consiste en creer en mitos ni milagros, sino en descubrir de forma directa una totalidad que ya está presente en ti, aunque no la ves porque nadie te enseñó dónde buscarla. Esa gran totalidad tiene cinco dimensiones, despertar, crecer, limpiar, mostrar y abrir, y quien trabaja solo una vive de forma parcial y fragmentada.\n\nLa primera gran idea es despertar, el camino de la meditación y de las tradiciones contemplativas. Recorre cinco grandes estados de conciencia: el ordinario, el sutil, el causal, el testigo, que es la conciencia que observa todo sin identificarse con nada, y un solo sabor, que es la unidad no dual en la que tú y el mundo sois lo mismo. El libro incluye ejercicios para reconocer directamente el testigo, un solo sabor y el sentimiento de yo soy.\n\nLa segunda idea es crecer. La conciencia madura por etapas, cada una con un color: la mágica en rojo, la mítica en ámbar, la racional en naranja, la pluralista en verde y la integral en turquesa. Cada estadio trasciende e incluye al anterior. La clave es que el estadio desde el que vives interpreta tus experiencias de despertar: un místico mítico verá a su dios, y uno integral verá la unidad sin dogmas. Por eso hay que despertar y también crecer.\n\nLa tercera idea es limpiar, que es el trabajo con la sombra. Lo que reprimimos no desaparece, sino que se proyecta en otros. Wilber propone el proceso tres, dos, uno: describir en tercera persona lo que te molesta, hablarle en segunda persona y asumirlo en primera persona como propio. Así recuperas la energía que tenías atrapada.\n\nLa cuarta idea es mostrar, a través de los cuatro cuadrantes. Toda realidad tiene cuatro caras: el yo, que es mi interior; el nosotros, que es la cultura y las relaciones; el ello, que es el cuerpo y la conducta; y los ellos, que son los sistemas y el entorno. Quien ve solo una cara se pierde la mayor parte de la verdad.\n\nLa quinta idea es abrir las inteligencias múltiples. No tenemos una sola inteligencia, sino muchas: cognitiva, emocional, moral, interpersonal, estética y espiritual. Cada una crece a su ritmo, y abrirlas todas nos hace más completos.\n\nLa enseñanza práctica es buscar la totalidad en cinco direcciones y no en una sola. Cada día puedes despertar un momento observando quién observa, crecer un poco mirando desde una perspectiva más amplia, limpiar una proyección con lo que te irrita de otro, mostrarte en tu cuerpo, tu interior, tus relaciones y tu entorno, y abrir alguna inteligencia que tengas dormida. La plenitud no está lejos: está aquí, esperando a que sepas mirar.","resumen/Iron John (Resumen libro).m4a":"Iron John, Juan de Hierro, el hombre y la masculinidad, de Robert Bly.\n\nLas imágenes de masculinidad que hemos heredado ya no sirven: el macho duro se rompe, y el varón suave, sensible pero sin fuerza ni decisión, se queda vacío. Bly usa el viejo cuento de los hermanos Grimm como mapa de iniciación para que el hombre contacte con su hombre primitivo interior, una energía instintiva, profunda y sagrada que no es violenta, y recorra un camino de descenso, dolor y madurez guiado por hombres mayores.\n\nLa primera gran idea es el hombre primitivo en el fondo del pantano. En el cuento, un hombre peludo y salvaje vive bajo las aguas de un estanque del bosque, y para encontrarlo hay que vaciar el agua cubo a cubo, como el trabajo psicológico, lento y paciente. No se trata de ser salvaje ni brutal, sino de recuperar la energía instintiva y espontánea que la cultura ha encerrado en una jaula.\n\nLa segunda idea es la llave bajo la almohada de la madre. El niño pierde su bola de oro, que es su brillo y su totalidad de infancia, y el hombre primitivo se la devolverá si abre la jaula. Pero la llave está escondida bajo la almohada de la madre. Robarla simboliza el paso doloroso y necesario de separarse del mundo materno para entrar en el masculino. Nadie te la va a dar: tienes que tomarla tú.\n\nLa tercera idea es el camino de cenizas, descenso y dolor. Tras irse con el hombre primitivo, el pelo del joven se vuelve de oro, pero tiene que esconderlo y trabajar como pinche de cocina y jardinero, entre cenizas. Es la fase de humillación, trabajo humilde y pena. Bly sostiene que los hombres necesitan aprender a hacer duelo y que donde está la herida de un hombre está su genio.\n\nLa cuarta idea es el hambre de padre y de rey. La sociedad industrial apartó a los padres de sus hijos, y los chicos crecen sin la presencia ni la bendición de hombres mayores. Eso crea un hambre profunda de padre y de rey interior, y por eso hacen falta mentores, hombres maduros que inicien a los jóvenes y les reconozcan su valor.\n\nLa quinta idea son los guerreros interiores y el encuentro con lo femenino. En el jardín, el joven conoce a la princesa, que representa a la mujer diosa. Después lucha de incógnito en un torneo montando tres caballos, uno rojo, uno blanco y uno negro, que simbolizan las etapas de la madurez. El guerrero interior no es violencia, sino disciplina, límites y servicio a una causa noble. Al final, Juan de Hierro se libera de su hechizo y se revela como un rey.\n\nLa enseñanza práctica es bajar a buscar tu fuerza en lugar de esconderla o convertirla en dureza. Revisa qué parte de tu energía vital, de tu pasión o de tu capacidad de decir que no está encerrada en una jaula, y recupérala poco a poco, cubo a cubo. Atrévete a sentir tu pena en vez de taparla, busca hombres mayores que te sirvan de referencia y conviértete en mentor para quien venga detrás. Tu herida no te descalifica: señala el lugar donde está tu don.","resumen/El juego interior del tenis (Resumen libro).m4a":"El juego interior del tenis, de Timothy Gallwey.\n\nEn todo jugador hay dos partidas a la vez: la exterior, contra el rival, y la interior, contra los nervios, las dudas y la autocrítica. Rendimos al máximo cuando acallamos la mente que juzga y da órdenes, y dejamos actuar con confianza a la parte de nosotros que ya sabe hacerlo.\n\nLa primera gran idea es la de los dos yoes. Gallwey se preguntó con quién habla un jugador cuando se dice mantén firme la muñeca o qué torpe eres. Su respuesta es que hay dos: el yo número uno, el narrador, que manda, juzga y critica, y el yo número dos, el ejecutor, que es el cuerpo, el sistema nervioso y la mente inconsciente. El yo número dos lo oye todo, no olvida nada y es mucho más capaz de lo que el primero cree. La clave para mejorar está en la relación entre los dos.\n\nLa segunda idea es que esforzarse mucho no es la solución. Cuando el yo número uno no confía en el yo número dos, interviene, tensa los músculos y fuerza el gesto. Después falla y le echa la culpa al otro, y así se cierra el círculo de más tensión, peor golpe y más frustración. Intentarlo con más fuerza muchas veces empeora el resultado.\n\nLa tercera idea es soltar los juicios. Etiquetar un golpe como bueno o malo despierta emociones, tensión y más control. La alternativa es observar sin juzgar, viendo lo que pasa tal como es. El simple hecho de ver con claridad corrige el gesto de forma natural, sin pelearse con él.\n\nLa cuarta idea es la concentración relajada. Para callar al yo número uno, se le da algo que mirar, como las costuras de la pelota, o se dice en voz alta bote en el momento en que la pelota toca el suelo y golpe cuando toca la raqueta. Cuando la mente está plenamente en el presente, no queda espacio para la preocupación y aparece el juego sin esfuerzo.\n\nLa quinta idea es aprender como un niño y ver la competición como un regalo. El cuerpo aprende con imágenes, sensaciones y ejemplos más que con instrucciones verbales. Basta con tener claro lo que quieres, confiar y dejar que ocurra, igual que un niño aprende a andar. El rival no es un enemigo, sino quien te ofrece los obstáculos que necesitas para superarte, como el surfista que espera la ola grande.\n\nLa enseñanza práctica es dejar de darte órdenes y empezar a mirar. Cuando algo te salga mal, ya sea en el deporte, en el trabajo o en una conversación, cambia la crítica de lo hago fatal por la pregunta de qué está pasando exactamente. Ten una imagen clara de lo que quieres, pon la atención en algo concreto del presente y confía en tu capacidad natural. Aprender a no estorbarte a ti mismo vale para cualquier cosa que hagas."};
+</script>
+<script>
 /* ---------- SECCIONES DE AUDIOS PROPIOS (archivos en la carpeta musica/) ----------
    Para añadir una sección nueva (p. ej. vídeos u otro libro), añadir un objeto aquí.
    file: ruta dentro de musica/ · title: nombre que se ve
    suno (opcional): identificador de la canción en Suno, solo para mostrar su portada */
 const SECTIONS = [
   { key: 'canciones', title: 'Canciones de libros', icon: '🎵', items: [
-    { file: 'canciones/Práctica Integral de Vida (versión 1).mp3', title: 'Práctica Integral de Vida (versión 1)' },
+    { file: 'canciones/Práctica Integral de Vida (versión 1).mp3', title: 'Práctica Integral de Vida (versión 1)', suno: 'be870909-6eb1-4e3e-9dcf-f231d0a1afc7' },
     { file: 'canciones/El Juego Interior del Tenis (Bote y Golpe).mp3', title: 'El Juego Interior del Tenis (Bote y Golpe)', suno: 'b9a93f98-044f-4aba-b800-9be0c957eab0' },
-    { file: 'canciones/Iron John (El Hombre del Fondo del Pantano).mp3', title: 'Iron John (El Hombre del Fondo del Pantano)' },
-    { file: 'canciones/Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre).mp3', title: 'Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre)' }
+    { file: 'canciones/Iron John (El Hombre del Fondo del Pantano).mp3', title: 'Iron John (El Hombre del Fondo del Pantano)', suno: '220d4d94-19ac-45cf-8c0e-41fd1235f57d' },
+    { file: 'canciones/Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre).mp3', title: 'Rey Guerrero Mago Amante (Las Cuatro Coronas del Hombre)', suno: 'd8af5712-a6d7-4562-b29b-b621b03f23bb' }
   ] },
   { key: 'resumen', title: 'Resúmenes de libros', icon: '📖', items: [
     { file: 'resumen/La practica integral de vida (Resumen libro).m4a', title: 'La práctica integral de vida (Resumen del libro)' },
@@ -460,6 +487,7 @@ function openSection(key) {
   }
   paintNowPlaying(); renderList(); paintPlayBtn();
   showScreen('stepSection');
+  paintLyricsMode(); renderLyrics();
 }
 
 function loadSong(i, autoplay) {
@@ -472,6 +500,7 @@ function loadSong(i, autoplay) {
   audio.src = fileUrl(sec.items[i]);
   audio.volume = volume / 100;
   paintNowPlaying(); renderList();
+  if (lyricsOpen) renderLyrics();
   if (autoplay) playAudio();
 }
 
@@ -711,7 +740,7 @@ function selectWs(i) {
   stopSuno();
   wsIndex = i;
   save('mireproductor-suno-ws-actual', i);
-  renderWsBar(); renderSunoList();
+  renderWsBar(); renderSunoList(); if (sunoLyricsOpen) renderSunoLyrics();
 }
 
 /* Continuo: el reproductor de Suno no avisa cuando acaba una canción, así que la app
@@ -747,13 +776,13 @@ function openSuno(i) {
   document.querySelector('#sunoFrameBox iframe').addEventListener('load', () => {
     if (d && !sunoPausedLeft) sunoEndAt = Date.now() + (d + SUNO_LOAD_S) * 1000;
   });
-  renderSunoList(); paintSunoNext();
+  renderSunoList(); paintSunoNext(); if (sunoLyricsOpen) renderSunoLyrics();
 }
 function stopSuno() {
   if (sunoCurrent < 0) return;
   sunoCurrent = -1; sunoEndAt = 0; sunoPausedLeft = 0;
   document.getElementById('sunoFrameBox').innerHTML = '<div class="suno-empty">Elige una canción de la lista</div>';
-  renderSunoList(); paintSunoNext();
+  renderSunoList(); paintSunoNext(); if (sunoLyricsOpen) renderSunoLyrics();
 }
 function sunoNext() {
   const n = wsSongs().length;
@@ -832,6 +861,137 @@ async function copySyncMsg() {
   showToast('Mensaje copiado. Pégalo en Claude, en el ordenador.');
 }
 
+/* ---------- LETRA / KARAOKE (v1.16) ----------
+   Canciones: letra de Suno (LETRAS_SUNO). Si hay tiempos por palabra (SUNO_WORDS, sacados de Suno),
+   se ilumina palabra a palabra; si no, línea a línea con tiempos aproximados.
+   Resúmenes: texto de RESUMEN_TEXTOS, frase a frase; como la voz lee a ritmo constante, el tiempo de cada
+   frase se reparte según su longitud. Tocar una línea o frase salta a ese punto. */
+let lyricsOpen = load('mireproductor-letra', false);
+let lyr = null;              // { key, parts:[{el, start}], words:[{el,start,end}] }
+let lyrUserScrollAt = 0;     // si Gustavo desplaza a mano, no se recoloca sola durante 4 s
+
+function lyricsSourceFor(item) {
+  if (!item) return null;
+  if (item.suno && LETRAS_SUNO[item.suno]) return { kind: 'song', id: item.suno, lines: LETRAS_SUNO[item.suno], words: SUNO_WORDS[item.suno] || null };
+  if (RESUMEN_TEXTOS[item.file]) return { kind: 'text', text: RESUMEN_TEXTOS[item.file] };
+  return null;
+}
+
+// reparte [t0, t1] entre piezas según su peso
+function spread(weights, t0, t1) {
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
+  let acc = t0; return weights.map(w => { const s = acc; acc += (t1 - t0) * w / total; return s; });
+}
+
+function renderLyrics() {
+  const box = document.getElementById('lyricsBox');
+  if (!lyricsOpen) { box.classList.add('hidden'); lyr = null; return; }
+  const sec = sectionOf(viewSection);
+  const idx = playingSection === viewSection && current >= 0 ? current : 0;
+  const item = sec.items[idx];
+  const src = lyricsSourceFor(item);
+  box.classList.remove('hidden');
+  if (!src) { box.innerHTML = '<div class="lyr-empty">Este audio no tiene letra.</div>'; lyr = null; return; }
+  const dur = (playingSection === viewSection && audio.duration) || 0;
+  lyr = { key: item.file, src, parts: [], words: [] };
+  let html = '';
+  if (src.kind === 'text') {
+    const paras = src.text.split(/\n\s*\n/);
+    const sents = [];
+    paras.forEach((p, pi) => (p.match(/[^.!?:]+[.!?:]+["»”]?\s*|[^.!?:]+$/g) || [p]).forEach(s => sents.push({ s: s.trim(), pi })));
+    const starts = spread(sents.map(x => x.s.length + 18), 0, dur || 1);
+    let pi = -1;
+    sents.forEach((x, i) => {
+      if (x.pi !== pi) { if (pi >= 0) html += '</p>'; html += '<p class="lyr-par">'; pi = x.pi; }
+      html += `<span class="lyr-part" data-i="${i}">${esc(x.s)} </span>`;
+    });
+    html += '</p>';
+    box.innerHTML = html + '<div class="lyr-note">Marca frase a frase · toca una frase para ir a ella</div>';
+    box.querySelectorAll('.lyr-part').forEach((el, i) => lyr.parts.push({ el, start: starts[i] }));
+  } else if (src.words && src.words.length) {
+    // palabra a palabra: las palabras de Suno traen sus saltos de línea
+    let line = '<div class="lyr-line lyr-part" data-i="0">', li = 0, lineStarts = [];
+    src.words.forEach(([w, s, e], wi) => {
+      if (lineStarts[li] == null) lineStarts[li] = s;
+      const parts = w.split('\n');
+      parts.forEach((txt, k) => {
+        if (k > 0) { li++; line += '</div>' + (txt === '' && parts.length > 2 ? '<div class="lyr-gap"></div>' : '') + `<div class="lyr-line lyr-part" data-i="${li}">`; lineStarts[li] = e; }
+        if (txt.replace(/\[[^\]]*\]/g, '').trim()) line += `<span class="lyr-w" data-w="${wi}">${esc(txt.replace(/\[[^\]]*\]/g, ''))}</span>`;
+      });
+    });
+    box.innerHTML = line + '</div><div class="lyr-note">Letra sincronizada palabra a palabra · toca una línea para ir a ella</div>';
+    box.querySelectorAll('.lyr-line').forEach((el, i) => { if (!el.textContent.trim()) el.remove(); else lyr.parts.push({ el, start: lineStarts[+el.dataset.i] || 0 }); });
+    box.querySelectorAll('.lyr-w').forEach(el => { const w = src.words[+el.dataset.w]; lyr.words.push({ el, start: w[1], end: w[2] }); });
+  } else {
+    const lines = src.lines;
+    const sung = lines.map((l, i) => ({ l, i })).filter(x => x.l);
+    const t0 = Math.min(12, (dur || 1) * 0.07), t1 = (dur || 1) * 0.93;
+    const starts = spread(sung.map(x => x.l.length + 12), t0, t1);
+    let k = 0;
+    lines.forEach(l => { html += l ? `<div class="lyr-line lyr-part" data-i="${k++}">${esc(l)}</div>` : '<div class="lyr-gap"></div>'; });
+    box.innerHTML = html + '<div class="lyr-note">Sincronización aproximada · toca una línea para ir a ella</div>';
+    box.querySelectorAll('.lyr-part').forEach((el, i) => lyr.parts.push({ el, start: starts[i] }));
+  }
+  paintLyrics(true);
+}
+
+function paintLyrics(force) {
+  if (!lyr || !lyricsOpen || playingSection !== viewSection) return;
+  const t = audio.currentTime;
+  let cur = -1;
+  for (let i = 0; i < lyr.parts.length; i++) { if (lyr.parts[i].start <= t + 0.15) cur = i; else break; }
+  lyr.parts.forEach((p, i) => { p.el.classList.toggle('now', i === cur); p.el.classList.toggle('past', i < cur); });
+  lyr.words.forEach(w => { w.el.classList.toggle('sung', w.start <= t); w.el.classList.toggle('now', w.start <= t && t < w.end + 0.1); });
+  if (cur !== lyr.cur || force) {
+    lyr.cur = cur;
+    const p = lyr.parts[Math.max(0, cur)];
+    if (p && Date.now() - lyrUserScrollAt > 4000) {
+      const r = p.el.getBoundingClientRect(), top = window.scrollY + r.top - innerHeight * 0.45;
+      window.scrollTo({ top: Math.max(0, top), behavior: force ? 'auto' : 'smooth' });
+    }
+  }
+}
+
+function toggleLyrics() {
+  lyricsOpen = !lyricsOpen;
+  save('mireproductor-letra', lyricsOpen);
+  paintLyricsMode();
+  renderLyrics();
+  if (!lyricsOpen) window.scrollTo(0, 0);
+}
+function paintLyricsMode() {
+  document.getElementById('lyricsBtn').classList.toggle('on', lyricsOpen);
+  ['songList', 'listHelp', 'listHint'].forEach(id => document.getElementById(id).classList.toggle('hidden', lyricsOpen));
+}
+
+document.getElementById('lyricsBox').addEventListener('click', e => {
+  const el = e.target.closest('.lyr-part'); if (!el || !lyr) return;
+  const p = lyr.parts.find(x => x.el === el); if (!p) return;
+  if (playingSection !== viewSection) { loadSong(0, false); return; }
+  audio.currentTime = Math.max(0, p.start); lyrUserScrollAt = 0;
+  if (audio.paused) playAudio();
+});
+['touchmove', 'wheel'].forEach(ev => window.addEventListener(ev, () => { if (lyricsOpen) lyrUserScrollAt = Date.now(); }, { passive: true }));
+audio.addEventListener('timeupdate', () => paintLyrics(false));
+audio.addEventListener('loadedmetadata', () => { if (lyricsOpen) renderLyrics(); });
+
+/* Suno: solo la letra (la app no sabe en qué segundo va su reproductor) */
+let sunoLyricsOpen = false;
+function toggleSunoLyrics() { sunoLyricsOpen = !sunoLyricsOpen; renderSunoLyrics(); }
+function renderSunoLyrics() {
+  const box = document.getElementById('sunoLyricsBox');
+  document.getElementById('sunoLyricsBtn').classList.toggle('on', sunoLyricsOpen);
+  ['sunoList', 'sunoListHelp'].forEach(id => document.getElementById(id).classList.toggle('hidden', sunoLyricsOpen));
+  if (!sunoLyricsOpen) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const s = wsSongs()[sunoCurrent];
+  if (!s) { box.innerHTML = '<div class="lyr-empty">Elige una canción para ver su letra.</div>'; return; }
+  const lines = LETRAS_SUNO[s.id];
+  if (!lines) { box.innerHTML = '<div class="lyr-empty">Esta canción no tiene letra (es instrumental o un sonido).</div>'; return; }
+  box.innerHTML = lines.map(l => l ? `<div class="lyr-line">${esc(l)}</div>` : '<div class="lyr-gap"></div>').join('') +
+    '<div class="lyr-note">Solo la letra: aquí no puede ir marcándose, porque la app no sabe en qué segundo va el reproductor de Suno.</div>';
+}
+
 /* ---------- VENTANAS Y BOTÓN ATRÁS ---------- */
 const MODALS = ['syncModal', 'installModal'];
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -856,7 +1016,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.15', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.16', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
