@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.19</title>
+<title>Mi Reproductor App v1.20</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -165,7 +165,11 @@
   .lyr-line.now .lyr-w:not(.sung) { color: #f8fafc; }
   .lyr-note { font-size: 0.75rem; color: #64748b; margin-top: 0.6rem; text-align: center; }
   .lyr-empty { color: #64748b; text-align: center; padding: 1rem 0; }
-  #sunoLyricsBox .lyr-line, .lyr-line.static { color: #cbd5e1; cursor: default; }  /* Sellos (v1.15): dos botones, «by Práctica Integral» y «with Grow Panel». Código de Grow Panel\SELLO.md;
+  #sunoLyricsBox .lyr-line, .lyr-line.static { color: #cbd5e1; cursor: default; }  /* Botón de Grow Panel (v1.20): arriba a la derecha de la cabecera de inicio */
+  #stepHome { position: relative; }
+  #grow-panel-boton { position: absolute; top: 12px; right: 12px; z-index: 5; }
+  @media (max-width: 480px) { #stepHome h1 { margin-top: 1.9rem; } }   /* en móvil el título baja para que el botón no lo tape */
+  /* Sellos (v1.15): dos botones, «by Práctica Integral» y «with Grow Panel». Código de Grow Panel\SELLO.md;
      line-height 16px para que la mini flor no haga los botones más altos (30 px, como el sello anterior) */
   .seal-wrap { margin-top: 1.4rem; text-align: center; }
   .sellos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -181,7 +185,8 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.19</span></h1>
+  <span id="grow-panel-boton"></span>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.20</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -676,6 +681,7 @@ audio.addEventListener('timeupdate', () => {
   if (!countedThisPlay && audio.currentTime >= 30 && s) {
     countedThisPlay = true;
     plays[s.file] = (plays[s.file] || 0) + 1;
+    anotarEscucha(s.title);
     save('mireproductor-reproducciones', plays);
     renderList();
   }
@@ -770,6 +776,7 @@ function openSuno(i) {
   audio.pause();   // no suenan las dos a la vez
   sunoCurrent = i;
   s.plays = (s.plays || 0) + 1;
+  anotarEscucha(s.title);
   saveWs();
   document.getElementById('sunoFrameBox').innerHTML =
     `<iframe class="suno-frame" src="${esc(sunoEmbed(s.id))}?autoplay=1" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; encrypted-media; fullscreen" title="${esc(s.title)}"></iframe>`;
@@ -1014,6 +1021,53 @@ function renderSunoLyrics() {
     '<div class="lyr-note">Solo la letra: aquí no puede ir marcándose, porque la app no sabe en qué segundo va el reproductor de Suno.</div>';
 }
 
+/* ---------- GROW PANEL (v1.20): resumen para la tarjeta de Mi Reproductor ----------
+   Lleva la cuenta de hoy (audios escuchados y minutos de música) y la última escuchada.
+   El resumen se queda en el navegador; el botón de Grow Panel lo lleva al abrirlo. */
+const diaHoy = () => new Date().toLocaleDateString('sv');   // AAAA-MM-DD, hora local
+let diario = load('mireproductor-hoy', null);
+if (!diario || diario.d !== diaHoy()) diario = { d: diaHoy(), n: 0, s: 0 };
+let ultimaEscuchada = load('mireproductor-ultima', '');
+function alDia() { if (diario.d !== diaHoy()) diario = { d: diaHoy(), n: 0, s: 0 }; }
+function datosResumen() {
+  alDia();
+  const total = SECTIONS.reduce((a, s) => a + s.items.length, 0) + workspaces.reduce((a, w) => a + w.songs.length, 0);
+  const min = Math.round(diario.s / 60);
+  const ver = (document.title.match(/v[\d.]+/) || [''])[0];
+  return {
+    estado: 'ok',
+    mensaje: (ultimaEscuchada ? 'Última: ' + ultimaEscuchada : 'Aún no has escuchado nada').slice(0, 90),
+    cifras: [
+      { valor: diario.n, etiqueta: diario.n === 1 ? 'escuchada hoy' : 'escuchadas hoy' },
+      { valor: min + ' min', etiqueta: 'de música hoy' },
+      { valor: total, etiqueta: total === 1 ? 'audio en la biblioteca' : 'audios en la biblioteca' }
+    ],
+    version: ver
+  };
+}
+function enviarResumen() {
+  const r = datosResumen();
+  window.growPanelResumen = r;
+  try { if (window.GrowPanel && typeof window.GrowPanel.resumen === 'function') window.GrowPanel.resumen(r); } catch (e) {}
+}
+function anotarEscucha(titulo) {
+  alDia(); diario.n++; ultimaEscuchada = titulo;
+  save('mireproductor-hoy', diario); save('mireproductor-ultima', ultimaEscuchada);
+  enviarResumen();
+}
+// minutos de música: lo que avanza el audio mientras suena
+let gpUltimoT = null, gpGuardado = Date.now();
+audio.addEventListener('timeupdate', () => {
+  if (audio.paused) { gpUltimoT = null; return; }
+  const t = audio.currentTime;
+  if (gpUltimoT != null && t > gpUltimoT && t - gpUltimoT < 3) { alDia(); diario.s += t - gpUltimoT; }
+  gpUltimoT = t;
+  if (Date.now() - gpGuardado > 15000) { gpGuardado = Date.now(); save('mireproductor-hoy', diario); }
+});
+['pause', 'ended'].forEach(ev => audio.addEventListener(ev, () => { gpUltimoT = null; save('mireproductor-hoy', diario); enviarResumen(); }));
+addEventListener('growpanel-listo', enviarResumen);
+enviarResumen();
+
 /* ---------- VENTANAS Y BOTÓN ATRÁS ---------- */
 const MODALS = ['syncModal', 'installModal'];
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -1038,7 +1092,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.19', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.20', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
@@ -1153,5 +1207,6 @@ async function doInstall() {
 }
 function laterInstall() { save('mireproductor-instalar-visto', true); closeModal('installModal'); }
 </script>
+<script src="https://gcalabro12.github.io/Grow-Panel/grow-panel-boton.js" data-app="mi-reproductor" data-nombre="Mi Reproductor" defer></script>
 </body>
 </html>
