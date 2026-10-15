@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Reproductor">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.13</title>
+<title>Mi Reproductor App v1.14</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -157,6 +157,10 @@
   .pi-seal:hover { color: #f8fafc; border-color: #4ade80; }
   /* «with Grow Panel»: el panel central que une las apps (v1.13); sin enlace propio */
   .pi-seal-txt { display: inline-flex; flex-wrap: wrap; justify-content: center; column-gap: 0.3em; line-height: 1.35; }
+  /* dos enlaces (v1.14): «by Práctica Integral» → practicaintegral.club · «Grow Panel» → /grow-panel/ */
+  .pi-seal a { color: inherit; text-decoration: none; }
+  .pi-seal a:hover { color: #f8fafc; }
+  .pi-grow-link:hover { text-decoration: underline; }
   @media (max-width: 360px) { .pi-seal-txt { flex-direction: column; align-items: center; } .pi-grow { font-size: 11px; } }
 </style>
 </head>
@@ -164,7 +168,7 @@
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.13</span></h1>
+  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.14</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -180,7 +184,7 @@
     <p class="hint">Si no encuentras la copia, busca en el móvil o en Windows: <b>mi-reproductor-datos</b></p>
     <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)">
   </details>
-  <div class="seal-wrap"><a class="pi-seal" href="https://practicaintegral.club" target="_blank" rel="noopener"><span class="pi-seal-txt"><span>by Práctica Integral</span> <span class="pi-grow">with Grow Panel</span></span></a></div>
+  <div class="seal-wrap"><span class="pi-seal"><span class="pi-seal-txt"><a href="https://practicaintegral.club" target="_blank" rel="noopener">by Práctica Integral</a> <span class="pi-grow">with <a class="pi-grow-link" href="https://practicaintegral.club/grow-panel/" target="_blank" rel="noopener">Grow Panel</a></span></span></span></div>
 </div>
 
 <!-- Sección de audios propios (Canciones de libros, Resúmenes de libros…) -->
@@ -851,7 +855,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.13', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.14', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
