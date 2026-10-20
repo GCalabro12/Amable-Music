@@ -7,9 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Mi Reproductor">
+<meta name="apple-mobile-web-app-title" content="Amable Music">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Mi Reproductor App v1.20</title>
+<title>Amable Music v1.21</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -165,7 +165,8 @@
   .lyr-line.now .lyr-w:not(.sung) { color: #f8fafc; }
   .lyr-note { font-size: 0.75rem; color: #64748b; margin-top: 0.6rem; text-align: center; }
   .lyr-empty { color: #64748b; text-align: center; padding: 1rem 0; }
-  #sunoLyricsBox .lyr-line, .lyr-line.static { color: #cbd5e1; cursor: default; }  /* Botón de Grow Panel (v1.20): arriba a la derecha de la cabecera de inicio */
+  #sunoLyricsBox .lyr-line, .lyr-line.static { color: #cbd5e1; cursor: default; }  .amable { color: #a78bfa; }   /* «Amable», apellido de la familia de apps (v1.21) */
+  /* Botón de Grow Panel (v1.20): arriba a la derecha de la cabecera de inicio */
   #stepHome { position: relative; }
   #grow-panel-boton { position: absolute; top: 12px; right: 12px; z-index: 5; }
   @media (max-width: 480px) { #stepHome h1 { margin-top: 1.9rem; } }   /* en móvil el título baja para que el botón no lo tape */
@@ -186,7 +187,7 @@
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
   <span id="grow-panel-boton"></span>
-  <h1>🎵 Mi Reproductor App<br><span class="subtitle-author">v1.20</span></h1>
+  <h1>🎵 <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.21</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -716,7 +717,7 @@ function updateMediaSession() {
   const art = sunoCover(s.suno);
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: s.title, artist: 'Mi Reproductor App', album: sec.title,
+      title: s.title, artist: 'Amable Music', album: sec.title,
       artwork: art ? [{ src: art, sizes: '400x400', type: 'image/jpeg' }] : []
     });
   } catch (e) {}
@@ -854,7 +855,7 @@ document.getElementById('sunoList').addEventListener('click', e => {
 });
 
 /* Sincronizar: lo hace Claude (ver CLAUDE.md de la app) */
-const SYNC_MSG = 'Sincroniza Mi Reproductor App con mis workspaces de Suno (nombres, canciones y duraciones) y publícala.';
+const SYNC_MSG = 'Sincroniza Amable Music con mis workspaces de Suno (nombres, canciones y duraciones) y publícala.';
 function syncSummary() {
   const n = workspaces.reduce((t, w) => t + w.songs.length, 0);
   return 'Última sincronización: ' + SUNO_SYNC_DATE + ' · ' + plural(workspaces.length, 'workspace', 'workspaces') + ' · ' + plural(n, 'canción', 'canciones');
@@ -1021,7 +1022,7 @@ function renderSunoLyrics() {
     '<div class="lyr-note">Solo la letra: aquí no puede ir marcándose, porque la app no sabe en qué segundo va el reproductor de Suno.</div>';
 }
 
-/* ---------- GROW PANEL (v1.20): resumen para la tarjeta de Mi Reproductor ----------
+/* ---------- GROW PANEL (v1.20): resumen para la tarjeta de Amable Music ----------
    Lleva la cuenta de hoy (audios escuchados y minutos de música) y la última escuchada.
    El resumen se queda en el navegador; el botón de Grow Panel lo lleva al abrirlo. */
 const diaHoy = () => new Date().toLocaleDateString('sv');   // AAAA-MM-DD, hora local
@@ -1092,7 +1093,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.20', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
+  const data = { app: 'mireproductor', version: 'v1.21', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
@@ -1129,7 +1130,7 @@ function importData(input) {
       renderHome(); renderWsBar(); renderSunoList(); renderList();
       showToast('Copia recuperada.');
     } catch (e) {
-      showToast('Ese archivo no es una copia de Mi Reproductor App.');
+      showToast('Ese archivo no es una copia de Amable Music.');
     }
     input.value = '';
   };
@@ -1169,7 +1170,7 @@ let deferredInstall = null;
     const touch = document.createElement('link'); touch.rel = 'apple-touch-icon'; touch.href = i192; document.head.appendChild(touch);
     const base = location.origin + location.pathname.replace(/[^/]*$/, '');
     const manifest = {
-      id: base, name: 'Mi Reproductor App', short_name: 'Mi Reproductor', start_url: base, scope: base,
+      id: base, name: 'Amable Music', short_name: 'Amable Music', start_url: base, scope: base,
       display: 'standalone', background_color: '#0f172a', theme_color: '#0f172a',
       icons: [
         { src: i192, sizes: '192x192', type: 'image/png' },
@@ -1207,6 +1208,6 @@ async function doInstall() {
 }
 function laterInstall() { save('mireproductor-instalar-visto', true); closeModal('installModal'); }
 </script>
-<script src="https://gcalabro12.github.io/Grow-Panel/grow-panel-boton.js" data-app="mi-reproductor" data-nombre="Mi Reproductor" defer></script>
+<script src="https://gcalabro12.github.io/Grow-Panel/grow-panel-boton.js" data-app="mi-reproductor" data-nombre="Amable Music" defer></script>
 </body>
 </html>
