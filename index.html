@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Amable Music">
 <link rel="icon" type="image/png" href="iconos/icono-64.png">
 <link rel="apple-touch-icon" href="iconos/icono-192.png">
-<title>Amable Music v1.24</title>
+<title>Amable Music v1.25</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -36,6 +36,15 @@
   .btn-outline:hover { background: #334155; color: #fff; }
   .btn-danger { background: #b91c1c; }
   .btn-danger:hover { background: #991b1b; }
+  .btn-listas { background: #0d9488; }
+  .btn-listas:hover { background: #0f766e; }
+  .orden-fila { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; padding: .55rem .6rem; border-radius: .8rem; color: #fff; font-weight: 700; text-align: left; }
+  .orden-fila:not(.btn-listas):not(.btn-suno) { background: #0284c7; }
+  .orden-fila .s-icon { font-size: 1.5rem; }
+  .orden-fila .s-text { flex: 1; }
+  .orden-fila button { width: 2.6rem; height: 2.4rem; margin: 0; padding: 0; font-size: 1.1rem; background: rgba(15,23,42,.45); border-radius: .5rem; }
+  .orden-fila button:disabled { opacity: .3; cursor: default; }
+  .orden-listo { margin-top: .8rem; }
   .btn-suno { background: #6d28d9; }
   .btn-suno:hover { background: #5b21b6; }
   .hidden { display: none !important; }
@@ -169,15 +178,15 @@
   #sunoLyricsBox .lyr-line, .lyr-line.static { color: #cbd5e1; cursor: default; }  .amable { color: #a78bfa; }   /* «Amable», apellido de la familia de apps (v1.21) */
   /* Botón de Grow Panel (v1.20): arriba a la derecha de la cabecera de inicio */
   #stepHome { position: relative; }
-  #grow-panel-boton { position: absolute; top: 12px; right: 12px; z-index: 5; }
+  #grow-panel-boton { position: absolute; top: 12px; left: 12px; z-index: 5; }   /* v1.25: a la izquierda; el menú ☰ va a la derecha */
   @media (max-width: 480px) { #stepHome h1 { margin-top: 1.9rem; } }   /* en móvil el título baja para que el botón no lo tape */
   /* ---------- v1.22: menú ☰, listas de canciones y cuenta ---------- */
   .logo-h1 { width: 1.6em; height: 1.6em; border-radius: 22%; vertical-align: -0.45em; }
   .logo-sobre { display: block; width: 140px; height: 140px; border-radius: 22%; margin: .3rem auto .6rem; }
-  .menu-btn { position: absolute; top: 12px; left: 12px; z-index: 5; width: 34px; height: 34px; margin: 0; padding: 0; border-radius: 50%;
+  .menu-btn { position: absolute; top: 12px; right: 12px; z-index: 5; width: 34px; height: 34px; margin: 0; padding: 0; border-radius: 50%;
     background: transparent; border: 1px solid rgba(148,163,184,.45); color: #e2e8f0; font-size: 1.15rem; line-height: 1; }
   .menu-btn:hover { background: #334155; }
-  #menuPanel { position: fixed; inset: 0 auto 0 0; width: min(88vw, 360px); z-index: 1150; background: #1e293b; box-shadow: 8px 0 24px rgba(0,0,0,.55);
+  #menuPanel { position: fixed; inset: 0 0 0 auto; width: min(88vw, 360px); z-index: 1150; background: #1e293b; box-shadow: -8px 0 24px rgba(0,0,0,.55);
     padding: .8rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); overflow-y: auto; text-align: left; }
   #menuVelo { position: fixed; inset: 0; z-index: 1140; background: rgba(2,6,23,.6); }
   #menuPanel details { border-bottom: 1px solid #334155; padding: .2rem 0; }
@@ -258,22 +267,25 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú">☰</button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/icono-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.24</span></h1>
+  <h1><img class="logo-h1" src="iconos/icono-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.25</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
-  <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
-  <div class="listas-box">
-    <div class="listas-head"><b>🎧 Mis listas</b></div>
-    <div id="listasHome"></div>
-    <button type="button" class="lista-nueva" onclick="nuevaLista()">➕ Nueva lista</button>
-  </div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
-  <p class="hint" style="text-align:center; margin-top:0.8rem">Desliza el dedo a los lados para pasar de una pantalla a otra.</p>
+  <p class="hint" style="text-align:center; margin-top:0.8rem" id="homeHint">Desliza el dedo a los lados para pasar de una pantalla a otra. Mantén apretado un botón para cambiar el orden.</p>
 
   <button id="installBtnHome" class="btn-outline hidden" onclick="doInstall()">📲 Instalar la app</button>
   <div class="seal-wrap"><div class="sellos">
     <a class="pi-seal" href="https://practicaintegral.club" target="_blank" rel="noopener">by Práctica Integral</a>
   </div></div>
+</div>
+
+<!-- Mis listas (v1.25): todas las listas y «Nueva lista» -->
+<div class="card hidden" id="stepListas">
+  <h1 style="margin:0 0 .3rem">🎧 Mis listas</h1>
+  <p class="hint" style="text-align:center;margin:0 0 .4rem">Toca una lista para escucharla.</p>
+  <div id="listasHome"></div>
+  <button type="button" class="lista-nueva" onclick="nuevaLista()">➕ Nueva lista</button>
+  <button onclick="goHome()" class="btn-outline">Volver a inicio</button>
 </div>
 
 <!-- Una lista de canciones (v1.22): YouTube, Spotify, Suno o audio por enlace -->
@@ -301,7 +313,7 @@
   <div class="song-list" id="lsList"></div>
   <button type="button" class="btn-teal" onclick="abrirAnadir()">➕ Añadir canción</button>
   <button type="button" class="btn-outline" id="lsBorrarLista" onclick="borrarLista()">🗑 Borrar esta lista</button>
-  <button onclick="goHome()" class="btn-outline">Volver a inicio</button>
+  <button onclick="abrirListas()" class="btn-outline">Volver a Mis listas</button>
 </div>
 
 <!-- Añadir canciones a una lista -->
@@ -580,7 +592,7 @@ function thumbHtml(art) {
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 
 /* ---------- PANTALLAS ---------- */
-const SCREENS = ['stepHome', 'stepSection', 'stepSuno', 'stepLista'];
+const SCREENS = ['stepHome', 'stepSection', 'stepSuno', 'stepLista', 'stepListas'];
 let screen = 'stepHome';
 function showScreen(id) {
   screen = id;
@@ -590,10 +602,10 @@ function showScreen(id) {
 function goHome() { renderHome(); showScreen('stepHome'); }
 
 /* Deslizar a los lados: Inicio ↔ cada sección ↔ Suno */
-const pageOrder = () => ['home', ...SECTIONS.map(s => s.key), 'suno'];
-const currentPage = () => screen === 'stepHome' ? 'home' : screen === 'stepSuno' ? 'suno' : viewSection;
+const pageOrder = () => ['home', ...ordenInicio()];   // v1.25: el mismo orden que los botones del inicio
+const currentPage = () => screen === 'stepHome' ? 'home' : screen === 'stepSuno' ? 'suno' : screen === 'stepListas' ? 'listas' : viewSection;
 function goPage(p, dir) {
-  if (p === 'home') goHome(); else if (p === 'suno') openSunoScreen(); else openSection(p);
+  if (p === 'home') goHome(); else if (p === 'suno') openSunoScreen(); else if (p === 'listas') abrirListas(); else openSection(p);
   const card = document.getElementById(screen);
   card.classList.remove('slide-in-left', 'slide-in-right'); void card.offsetWidth;
   card.classList.add(dir > 0 ? 'slide-in-right' : 'slide-in-left');
@@ -616,17 +628,43 @@ document.addEventListener('touchend', e => {
   if (j >= 0 && j < order.length) goPage(order[j], dx < 0 ? 1 : -1);
 }, { passive: true });
 
+/* v1.25: botones del inicio en el orden que elija Gustavo (por defecto Mis listas primero).
+   Mantener apretado un botón → modo ordenar con ▲ ▼; se guarda en 'mireproductor-orden-inicio'. */
+let ordenGuardado = load('mireproductor-orden-inicio', null), ordenando = false, homeLargo = false;
+function ordenInicio() {
+  const todos = ['listas', ...SECTIONS.map(s => s.key), 'suno'];
+  const o = (Array.isArray(ordenGuardado) ? ordenGuardado : []).filter(k => todos.includes(k));
+  return [...o, ...todos.filter(k => !o.includes(k))];
+}
+function botonInicio(k) {
+  if (k === 'listas') { let n = 0; try { n = listas.length; } catch (e) {} return { cls: 'btn-listas', icon: '🎧', title: 'Mis listas', count: plural(n, 'lista', 'listas'), go: 'abrirListas()' }; }
+  if (k === 'suno') { const total = workspaces.reduce((n, w) => n + w.songs.length, 0); return { cls: 'btn-suno', icon: '🟣', title: 'Suno', count: plural(workspaces.length, 'workspace', 'workspaces') + ' · ' + plural(total, 'canción', 'canciones'), go: 'openSunoScreen()' }; }
+  const s = SECTIONS.find(x => x.key === k); return { cls: '', icon: s.icon, title: s.title, count: plural(s.items.length, 'audio', 'audios'), go: `openSection('${s.key}')` };
+}
+function moverInicio(i, d) {
+  const o = ordenInicio(), j = i + d; if (j < 0 || j >= o.length) return;
+  [o[i], o[j]] = [o[j], o[i]]; ordenGuardado = o; save('mireproductor-orden-inicio', o); renderHome();
+}
+function ordenarInicio(si) { ordenando = si; if (si && navigator.vibrate) navigator.vibrate(30); renderHome(); }
 function renderHome() {
-  document.getElementById('sectionButtons').innerHTML = SECTIONS.map(s =>
-    `<button type="button" class="section-btn" onclick="openSection('${s.key}')"><span class="s-icon">${s.icon}</span><span class="s-text">${esc(s.title)}<span class="s-count">${plural(s.items.length, 'audio', 'audios')}</span></span></button>`
-  ).join('');
-  const total = workspaces.reduce((n, w) => n + w.songs.length, 0);
-  document.getElementById('sunoCount').textContent = plural(workspaces.length, 'workspace', 'workspaces') + ' · ' + plural(total, 'canción', 'canciones');
+  const o = ordenInicio(), box = document.getElementById('sectionButtons');
+  box.innerHTML = ordenando
+    ? '<p class="hint" style="text-align:center;margin:.6rem 0 0">Cambia el orden con las flechas.</p>' + o.map((k, i) => { const b = botonInicio(k); return `<div class="orden-fila ${b.cls}"><span class="s-icon">${b.icon}</span><span class="s-text">${esc(b.title)}</span><button type="button" onclick="moverInicio(${i},-1)" aria-label="Subir" ${i ? '' : 'disabled'}>▲</button><button type="button" onclick="moverInicio(${i},1)" aria-label="Bajar" ${i < o.length - 1 ? '' : 'disabled'}>▼</button></div>`; }).join('') + '<button type="button" class="btn-teal orden-listo" onclick="ordenarInicio(false)">✓ Listo</button>'
+    : o.map(k => { const b = botonInicio(k); return `<button type="button" class="section-btn ${b.cls}" onclick="if(!homeLargo)${b.go}"><span class="s-icon">${b.icon}</span><span class="s-text">${esc(b.title)}<span class="s-count">${b.count}</span></span></button>`; }).join('');
   const np = document.getElementById('nowPlayingHome');
   const s = playingSection && sectionOf(playingSection).items[current];
   if (s && !audio.paused) { np.textContent = '🔊 Sonando: ' + s.title; np.classList.remove('hidden'); }
   else np.classList.add('hidden');
 }
+
+(function () {   // mantener apretado un botón del inicio → ordenar
+  const box = document.getElementById('sectionButtons'); let t = null, y0 = 0;
+  box.addEventListener('pointerdown', e => { if (ordenando || !e.target.closest('.section-btn')) return; homeLargo = false; y0 = e.clientY; t = setTimeout(() => { homeLargo = true; ordenarInicio(true); setTimeout(() => { homeLargo = false; }, 400); }, 600); });
+  const no = () => clearTimeout(t);
+  box.addEventListener('pointermove', e => { if (Math.abs(e.clientY - y0) > 10) no(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => box.addEventListener(ev, no));
+  box.addEventListener('contextmenu', e => { if (e.target.closest('.section-btn')) e.preventDefault(); });
+})();
 
 /* ---------- REPRODUCTOR DE AUDIOS PROPIOS ---------- */
 const audio = document.getElementById('audio');
@@ -1274,8 +1312,10 @@ const TIPO_TXT = { yt: 'YouTube', sp: 'Spotify', suno: 'Suno', audio: 'Audio' };
 /* recuadro del inicio */
 function renderListasHome() {
   const box = document.getElementById('listasHome'); if (!box) return;
+  if (screen === 'stepHome' && !ordenando) renderHome();
   box.innerHTML = listas.map(l => `<button type="button" class="lista-card" onclick="abrirLista('${l.id}')"><span class="s-icon">🎧</span><span class="s-text">${esc(l.nombre)}<span class="s-count">${plural(l.items.length, 'canción', 'canciones')}</span></span></button>`).join('');
 }
+function abrirListas() { renderListasHome(); showScreen('stepListas'); }
 function nuevaLista() {
   let n = 1; while (listas.some(l => l.nombre === 'Lista nueva' + (n > 1 ? ' ' + n : ''))) n++;
   const l = { id: 'l' + Date.now().toString(36), nombre: 'Lista nueva' + (n > 1 ? ' ' + n : ''), items: [] };
@@ -1359,7 +1399,7 @@ function borrarLista() {
   const b = document.getElementById('lsBorrarLista');
   if (!lsBorrarArmado) { lsBorrarArmado = true; b.textContent = '¿Seguro? Toca otra vez para borrar la lista'; return; }
   if (lsSonando && lsSonando.lista === lsVista) lsParar();
-  listas = listas.filter(l => l.id !== lsVista); guardarListas(); goHome(); showToast('Lista borrada.');
+  listas = listas.filter(l => l.id !== lsVista); guardarListas(); abrirListas(); showToast('Lista borrada.');
 }
 
 /* añadir por enlace */
@@ -1623,7 +1663,7 @@ async function nubeSync() {
     const ref = fbDb.collection('usuarios').doc(fbUid), snap = await ref.get();
     let nube = null; try { if (snap.exists && snap.data().musica) nube = JSON.parse(snap.data().musica); } catch (e) {}
     if (nube) {
-      if ((nube.listasTs || 0) > listasTs && Array.isArray(nube.listas)) { listas = nube.listas; listasTs = nube.listasTs; save('mireproductor-listas', listas); save('mireproductor-listas-ts', listasTs); renderListasHome(); if (screen === 'stepLista') { if (listaPorId(lsVista)) abrirLista(lsVista); else goHome(); } }
+      if ((nube.listasTs || 0) > listasTs && Array.isArray(nube.listas)) { listas = nube.listas; listasTs = nube.listasTs; save('mireproductor-listas', listas); save('mireproductor-listas-ts', listasTs); renderListasHome(); if (screen === 'stepLista') { if (listaPorId(lsVista)) abrirLista(lsVista); else abrirListas(); } }
       Object.entries(nube.plays || {}).forEach(([k, v]) => { plays[k] = Math.max(plays[k] || 0, v || 0); });
       Object.entries(nube.sunoPlays || {}).forEach(([k, v]) => { sunoPlays[k] = Math.max(sunoPlays[k] || 0, v || 0); });
       save('mireproductor-reproducciones', plays); save('mireproductor-suno-reproducciones', sunoPlays);
@@ -1661,6 +1701,7 @@ window.addEventListener('popstate', () => {
   const open = MODALS.find(id => !document.getElementById(id).classList.contains('hidden'));
   if (!document.getElementById('menuPanel').classList.contains('hidden')) toggleMenu();
   else if (open) closeModal(open);
+  else if (screen === 'stepLista') abrirListas();
   else if (screen !== 'stepHome') goHome();
   pushBackTrap();
 });
@@ -1676,7 +1717,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.24', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.25', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
