@@ -1,0 +1,82 @@
+# Publica Amable PC y Amable Flow en sus direcciones propias de Firebase (proyecto app-unbreakable):
+#   https://amable-pc.web.app   ← repo GCalabro12/Amable-PC (tal cual)
+#   https://amable-flow.web.app ← repo GCalabro12/Flow (index.html + manifest.json, iconos y sw.js de otras/flow)
+# Sus direcciones de GitHub Pages siguen funcionando. Se hace desde aquí porque este repo ya tiene la llave
+# de Firebase (FIREBASE_SERVICE_ACCOUNT). Cada 20 minutos mira si esos repos cambiaron y, si es así, publica.
+name: Publicar Amable PC y Amable Flow (web.app)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publicar-pc-flow.yml', 'otras/**']
+  schedule:
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: publicar-pc-flow
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar la llave de Firebase
+        id: clave
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::warning::Falta FIREBASE_SERVICE_ACCOUNT"; fi
+      - name: Traer las apps y ver qué ha cambiado
+        if: steps.clave.outputs.ok == '1'
+        run: |
+          git clone -q --depth 1 https://github.com/GCalabro12/Amable-PC.git src-pc
+          git clone -q --depth 1 https://github.com/GCalabro12/Flow.git src-flow
+          OTRAS=$(git log -1 --format=%h -- otras .github/workflows/publicar-pc-flow.yml)
+          PC_SIG="$(git -C src-pc rev-parse --short HEAD)-$OTRAS"
+          FLOW_SIG="$(git -C src-flow rev-parse --short HEAD)-$OTRAS"
+          PC_LIVE=$(curl -s "https://amable-pc.web.app/deploy-sha.txt?nc=$RANDOM" | head -c 40 || true)
+          FLOW_LIVE=$(curl -s "https://amable-flow.web.app/deploy-sha.txt?nc=$RANDOM" | head -c 40 || true)
+          echo "PC: $PC_SIG (publicado: $PC_LIVE) · Flow: $FLOW_SIG (publicado: $FLOW_LIVE)"
+          [ "$PC_SIG" != "$PC_LIVE" ] && echo "PC_CAMBIO=1" >> "$GITHUB_ENV"
+          [ "$FLOW_SIG" != "$FLOW_LIVE" ] && echo "FLOW_CAMBIO=1" >> "$GITHUB_ENV"
+          # Amable PC: el repo tal cual
+          mkdir -p deploy/pc deploy/flow
+          rsync -a --exclude .git --exclude .github src-pc/ deploy/pc/
+          echo "$PC_SIG" > deploy/pc/deploy-sha.txt
+          # Amable Flow: su index.html con la ficha de instalación en archivo (manifest.json) y un service worker de verdad
+          cp otras/flow/* deploy/flow/ && cp otras/sw.js deploy/flow/sw.js
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('src-flow/index.html'); s = p.read_text(encoding='utf-8')
+          s, n = re.subn(r'<link rel="manifest" href="data:[^"]*">', '<link rel="manifest" href="manifest.json">', s, count=1)
+          if not n:
+              s = s.replace('<head>', '<head>\n<link rel="manifest" href="manifest.json">', 1)
+          s = s.replace('</body>', "<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>\n</body>", 1)
+          pathlib.Path('deploy/flow/index.html').write_text(s, encoding='utf-8')
+          print('Flow: ficha de instalación', 'cambiada' if n else 'añadida')
+          PY
+          echo "$FLOW_SIG" > deploy/flow/deploy-sha.txt
+          cat > deploy/firebase.json <<'JSON'
+          {
+            "hosting": [
+              { "site": "amable-pc", "public": "pc", "ignore": ["**/.*"],
+                "headers": [{ "source": "**/*.@(html|js|json)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }] },
+              { "site": "amable-flow", "public": "flow", "ignore": ["**/.*"],
+                "headers": [{ "source": "**/*.@(html|js|json)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }] }
+            ]
+          }
+          JSON
+      - name: Publicar lo que haya cambiado
+        if: steps.clave.outputs.ok == '1' && (env.PC_CAMBIO == '1' || env.FLOW_CAMBIO == '1')
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          cd deploy
+          for SITIO in amable-pc amable-flow; do
+            if [ "$SITIO" = amable-pc ] && [ "$PC_CAMBIO" != 1 ]; then continue; fi
+            if [ "$SITIO" = amable-flow ] && [ "$FLOW_CAMBIO" != 1 ]; then continue; fi
+            npx -y firebase-tools hosting:sites:create "$SITIO" --project app-unbreakable --non-interactive || echo "El sitio $SITIO ya existe"
+            npx -y firebase-tools deploy --only "hosting:$SITIO" --project app-unbreakable --non-interactive
+          done
+          rm -f "$RUNNER_TEMP/sa.json"
