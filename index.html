@@ -10,7 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Amable Music">
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/icono-192.png">
-<title>Amable Music v1.27</title>
+<link rel="manifest" href="manifest.json">
+<title>Amable Music v1.28</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -296,7 +297,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.27</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.28</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -1825,7 +1826,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.27', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.28', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
@@ -1916,10 +1917,7 @@ let deferredInstall = null;
         { src: iMask, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
     };
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
-    document.head.appendChild(link);
+    // v1.28: el manifest es el archivo manifest.json (icono nuevo sin fondo); `manifest` de arriba ya no se usa
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => reg.update()).catch(() => {});
     }

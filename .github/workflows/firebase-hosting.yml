@@ -17,7 +17,7 @@ jobs:
         run: |
           if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::warning::Falta el secreto FIREBASE_SERVICE_ACCOUNT: no se publica."; fi
       - if: steps.clave.outputs.ok == '1'
-        run: mkdir -p public/musica && cp index.html sw.js public/ && cp -r iconos public/ && cp -r musica/. public/musica/ && rm -f public/musica/.gitkeep
+        run: mkdir -p public/musica && cp index.html sw.js manifest.json public/ && cp -r iconos public/ && cp -r musica/. public/musica/ && rm -f public/musica/.gitkeep
       - name: Crear el sitio si aún no existe
         if: steps.clave.outputs.ok == '1'
         env:
