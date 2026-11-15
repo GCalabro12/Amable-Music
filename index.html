@@ -8,8 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Amable Music">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
-<title>Amable Music v1.22</title>
+<link rel="icon" type="image/png" href="iconos/icono-64.png">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<title>Amable Music v1.23</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -171,6 +172,8 @@
   #grow-panel-boton { position: absolute; top: 12px; right: 12px; z-index: 5; }
   @media (max-width: 480px) { #stepHome h1 { margin-top: 1.9rem; } }   /* en móvil el título baja para que el botón no lo tape */
   /* ---------- v1.22: menú ☰, listas de canciones y cuenta ---------- */
+  .logo-h1 { width: 1.6em; height: 1.6em; border-radius: 22%; vertical-align: -0.45em; }
+  .logo-sobre { display: block; width: 140px; height: 140px; border-radius: 22%; margin: .3rem auto .6rem; }
   .menu-btn { position: absolute; top: 12px; left: 12px; z-index: 5; width: 34px; height: 34px; margin: 0; padding: 0; border-radius: 50%;
     background: transparent; border: 1px solid rgba(148,163,184,.45); color: #e2e8f0; font-size: 1.15rem; line-height: 1; }
   .menu-btn:hover { background: #334155; }
@@ -255,7 +258,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú">☰</button>
   <span id="grow-panel-boton"></span>
-  <h1>🎵 <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.22</span></h1>
+  <h1><img class="logo-h1" src="iconos/icono-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.23</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -367,6 +370,7 @@
   <button class="mp-link" onclick="toggleMenu();openSunoScreen();openSync()">🔄 Sincronizar con Suno</button>
   <button class="mp-link hidden" id="mpInstalar" onclick="toggleMenu();doInstall()">📲 Instalar la app</button>
   <details name="menu"><summary>🌐 Sobre nosotros</summary>
+    <img class="logo-sobre" src="iconos/logo-texto.png" alt="Amable Music">
     <div class="hint" style="margin-bottom:.5rem">Amable Music es una app de Práctica Integral.</div>
     <a href="https://practicaintegral.club" target="_blank" rel="noopener" style="display:block;text-align:center;background:#0284c7;color:#fff;font-weight:700;padding:.7rem;border-radius:.6rem;text-decoration:none;margin-bottom:.6rem">Ir a la web</a>
   </details>
@@ -1672,7 +1676,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.22', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.23', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
@@ -1750,17 +1754,17 @@ function drawIcon(size) {
 let deferredInstall = null;
 (function setupPwa() {
   try {
-    const i192 = drawIcon(192), i512 = drawIcon(512);
-    document.getElementById('installIcon').src = i192;
-    const touch = document.createElement('link'); touch.rel = 'apple-touch-icon'; touch.href = i192; document.head.appendChild(touch);
+    // v1.23: el logo de verdad (hecho con Gemini), en la carpeta iconos/
     const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const i192 = base + 'iconos/icono-192.png', i512 = base + 'iconos/icono-512.png', iMask = base + 'iconos/icono-maskable-512.png';
+    document.getElementById('installIcon').src = i192;
     const manifest = {
       id: base, name: 'Amable Music', short_name: 'Amable Music', start_url: base, scope: base,
       display: 'standalone', background_color: '#0f172a', theme_color: '#0f172a',
       icons: [
         { src: i192, sizes: '192x192', type: 'image/png' },
         { src: i512, sizes: '512x512', type: 'image/png' },
-        { src: i512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        { src: iMask, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
     };
     const link = document.createElement('link');
