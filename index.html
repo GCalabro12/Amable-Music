@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/icono-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.28</title>
+<title>Amable Music v1.29</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -266,6 +266,10 @@
   .ls-editar-tit { font-weight: 800; color: #5eead4; margin: .25rem 2.6rem .6rem 0; }
   .ls-editar-bot { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
   .ls-editar-bot button { margin-top: .8rem; }
+  .ls-player:has(.ls-editar:not(.hidden)) { min-height: 400px; }   /* que quepa entero el recuadro de editar */
+  .ls-pasar { margin-top: .5rem; border-color: #14b8a6; color: #5eead4; }
+  #lsEdDestinos .lista-card { margin-top: .4rem; padding: .55rem .7rem; }
+  #lsEdDestinos .lista-nueva { margin-top: .5rem; }
   .btn-verde { background: #16a34a; }
   .btn-verde:hover { background: #15803d; }
   .btn-rojo { background: #dc2626; }
@@ -297,7 +301,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.28</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.29</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -329,6 +333,8 @@
       <input type="text" id="lsEdNombre" autocomplete="off" onkeydown="if(event.key==='Enter')guardarEdicion()">
       <p class="hint" style="margin:.5rem 0 0">Súbela o bájala con las flechas de su fila, en la lista.</p>
       <div class="ls-editar-bot"><button type="button" class="btn-verde" onclick="guardarEdicion()">Guardar</button><button type="button" class="btn-rojo" id="lsEdBorrar" onclick="eliminarEdicion()">Eliminar</button></div>
+      <button type="button" class="btn-outline ls-pasar" onclick="pasarMostrar()"><svg class="ic ict" aria-hidden="true"><use href="#i-arrow"/></svg>Pasar a otra lista</button>
+      <div id="lsEdDestinos" class="hidden"></div>
     </div>
     <div id="lsFrameYt" class="ls-frame yt hidden"><div id="lsYt"></div></div>
     <div id="lsFrameSp" class="ls-frame sp hidden"><div id="lsSp"></div></div>
@@ -1467,6 +1473,7 @@ function iniciarEdicion(i) {
   lsEditIdx = i; lsEdBorrarArmado = false;
   document.getElementById('lsEdNombre').value = l.items[i].titulo;
   document.getElementById('lsEdBorrar').textContent = 'Eliminar';
+  document.getElementById('lsEdDestinos').classList.add('hidden');
   document.getElementById('lsEditar').classList.remove('hidden');
   renderLsList();
 }
@@ -1486,7 +1493,34 @@ function eliminarEdicion() {
   if (!lsEdBorrarArmado) { lsEdBorrarArmado = true; b.textContent = '¿Seguro? Toca otra vez'; return; }
   const l = listaPorId(lsVista), i = lsEditIdx; if (!l || !l.items[i]) return;
   if (lsSonando && lsSonando.lista === lsVista) { if (lsSonando.idx === i) lsParar(); else if (lsSonando.idx > i) lsSonando.idx--; }
-  l.items.splice(i, 1); lsHist = []; guardarListas(); pintarNp(); cerrarEdicion(); showToast('Canción quitada de la lista.');
+  l.items.splice(i, 1); lsHist = []; guardarListas(); pintarNp(); cerrarEdicion(); showToast('Canción eliminada.');
+}
+/* v1.29: pasar la canción a otra lista (o a una nueva) */
+function pasarMostrar() {
+  const box = document.getElementById('lsEdDestinos');
+  if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+  const otras = listas.filter(l => l.id !== lsVista);
+  box.innerHTML = '<div class="hint" style="margin:.6rem 0 .1rem">¿A qué lista la paso?</div>'
+    + otras.map(l => `<button type="button" class="lista-card" onclick="pasarA('${l.id}')"><span class="s-icon">${ic('headphones')}</span><span class="s-text">${esc(l.nombre)}<span class="s-count">${plural(l.items.length, 'canción', 'canciones')}</span></span></button>`).join('')
+    + `<button type="button" class="lista-nueva" onclick="pasarA(null)">${ic('plus', 1)}A una lista nueva</button>`;
+  box.classList.remove('hidden');
+  box.scrollIntoView({ block: 'nearest' });
+}
+function pasarA(id) {
+  const l = listaPorId(lsVista), i = lsEditIdx; if (!l || !l.items[i]) return;
+  let dest = id ? listaPorId(id) : null;
+  if (!dest) {
+    let n = 1; while (listas.some(x => x.nombre === 'Lista nueva' + (n > 1 ? ' ' + n : ''))) n++;
+    dest = { id: 'l' + Date.now().toString(36), nombre: 'Lista nueva' + (n > 1 ? ' ' + n : ''), items: [] }; listas.push(dest);
+  }
+  const it = l.items[i], v = document.getElementById('lsEdNombre').value.trim(); if (v) it.titulo = v;
+  l.items.splice(i, 1); dest.items.push(it);
+  if (lsSonando && lsSonando.lista === lsVista) {   // si es la que suena, sigue sonando, ahora desde la otra lista
+    if (lsSonando.idx === i) lsSonando = { lista: dest.id, idx: dest.items.length - 1 };
+    else if (lsSonando.idx > i) lsSonando.idx--;
+  }
+  lsHist = []; guardarListas(); pintarNp(); cerrarEdicion();
+  showToast('Pasada a «' + dest.nombre + '».');
 }
 let lsBorrarArmado = false;
 function borrarLista() {
@@ -1826,7 +1860,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.28', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.29', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
