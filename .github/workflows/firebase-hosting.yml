@@ -1,4 +1,4 @@
-# Publica la app en Firebase Hosting (sitio mi-reproductor-web del proyecto app-unbreakable)
+# Publica la app en Firebase Hosting (sitios amable-music —dirección principal desde v1.24— y mi-reproductor-web, proyecto app-unbreakable)
 # cada vez que se sube algo a main. Copia index.html, sw.js, iconos/ y la carpeta musica/ a public/.
 name: Publicar en Firebase Hosting
 on:
@@ -25,6 +25,7 @@ jobs:
         run: |
           echo "$SA" > "$RUNNER_TEMP/sa.json"
           GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx -y firebase-tools hosting:sites:create mi-reproductor-web --project app-unbreakable --non-interactive || echo "El sitio ya existe o no se pudo crear"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx -y firebase-tools hosting:sites:create amable-music --project app-unbreakable --non-interactive || echo "El sitio ya existe o no se pudo crear"
           rm -f "$RUNNER_TEMP/sa.json"
       - if: steps.clave.outputs.ok == '1'
         uses: FirebaseExtended/action-hosting-deploy@v0

@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Amable Music">
 <link rel="icon" type="image/png" href="iconos/icono-64.png">
 <link rel="apple-touch-icon" href="iconos/icono-192.png">
-<title>Amable Music v1.23</title>
+<title>Amable Music v1.24</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -258,7 +258,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú">☰</button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/icono-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.23</span></h1>
+  <h1><img class="logo-h1" src="iconos/icono-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.24</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <button type="button" class="section-btn btn-suno" onclick="openSunoScreen()"><span class="s-icon">🟣</span><span class="s-text">Suno<span class="s-count" id="sunoCount"></span></span></button>
@@ -1570,7 +1570,7 @@ function toggleMenu() {
   if (abrir) document.getElementById('mpInstalar').classList.toggle('hidden', !deferredInstall);
 }
 async function compartirApp() {
-  const d = { title: 'Amable Music', text: 'Amable Music, de Práctica Integral: tu música, tus listas y resúmenes de libros.', url: 'https://mi-reproductor-web.web.app/' };
+  const d = { title: 'Amable Music', text: 'Amable Music, de Práctica Integral: tu música, tus listas y resúmenes de libros.', url: 'https://amable-music.web.app/' };
   try { if (navigator.share) { await navigator.share(d); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(d.url); showToast('Enlace de la app copiado.'); } catch (e) { showToast(d.url); }
 }
@@ -1676,7 +1676,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.23', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.24', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
