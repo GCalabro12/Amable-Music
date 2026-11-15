@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Amable Music">
 <link rel="icon" type="image/png" href="iconos/icono-64.png">
 <link rel="apple-touch-icon" href="iconos/icono-192.png">
-<title>Amable Music v1.25</title>
+<title>Amable Music v1.26</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
@@ -246,6 +246,20 @@
   #lsList .song-item.selected .song-thumb.song-num { background: #0d9488; border-color: #0d9488; color: #fff; }
   .ls-tipo { margin-left: auto; padding-left: .5rem; font-size: .75rem; color: #94a3b8; white-space: nowrap; }
   .btn-teal { background: #0d9488; }
+  .ls-editar { position: absolute; inset: 0; z-index: 5; background: #1d2f3a; border-radius: .8rem; padding: 1rem .9rem; text-align: left; overflow: auto; }
+  .ls-editar-x { position: absolute; top: .45rem; right: .45rem; width: 2.4rem; height: 2.4rem; margin: 0; padding: 0; background: none; font-size: 1.4rem; color: #e2e8f0; }
+  .ls-editar-x:hover { background: #334155; }
+  .ls-editar-tit { font-weight: 800; color: #5eead4; margin: .25rem 2.6rem .6rem 0; }
+  .ls-editar-bot { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .ls-editar-bot button { margin-top: .8rem; }
+  .btn-verde { background: #16a34a; }
+  .btn-verde:hover { background: #15803d; }
+  .btn-rojo { background: #dc2626; }
+  .btn-rojo:hover { background: #b91c1c; }
+  #lsList .song-item.editando { border-color: #facc15; background: rgba(250,204,21,.1); }
+  .ls-flechas { margin-left: auto; display: flex; gap: .35rem; flex-shrink: 0; }
+  .ls-flechas button { width: 2.4rem; height: 2.2rem; margin: 0; padding: 0; font-size: 1rem; background: #334155; }
+  .ls-flechas button:disabled { opacity: .3; }
   .btn-teal:hover { background: #0f766e; }
   .ls-ayuda { font-size: .8rem; color: #94a3b8; text-align: left; line-height: 1.45; margin: .4rem 0 0; }
 
@@ -267,7 +281,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú">☰</button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/icono-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.25</span></h1>
+  <h1><img class="logo-h1" src="iconos/icono-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.26</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -293,6 +307,13 @@
   <div class="ls-titulo"><h1 id="lsTitulo" style="margin:0">Lista</h1><button type="button" onclick="renombrarLista()" title="Cambiar el nombre" aria-label="Cambiar el nombre de la lista">✏️</button></div>
   <p class="hint" id="lsCuenta" style="text-align:center;margin:.2rem 0 .6rem"></p>
   <div class="ls-player">
+    <div id="lsEditar" class="ls-editar hidden">
+      <button type="button" class="ls-editar-x" onclick="cerrarEdicion()" aria-label="Cerrar">✕</button>
+      <div class="ls-editar-tit">✏️ Nombre de la canción</div>
+      <input type="text" id="lsEdNombre" autocomplete="off" onkeydown="if(event.key==='Enter')guardarEdicion()">
+      <p class="hint" style="margin:.5rem 0 0">Súbela o bájala con las flechas de su fila, en la lista.</p>
+      <div class="ls-editar-bot"><button type="button" class="btn-verde" onclick="guardarEdicion()">Guardar</button><button type="button" class="btn-rojo" id="lsEdBorrar" onclick="eliminarEdicion()">Eliminar</button></div>
+    </div>
     <div id="lsFrameYt" class="ls-frame yt hidden"><div id="lsYt"></div></div>
     <div id="lsFrameSp" class="ls-frame sp hidden"><div id="lsSp"></div></div>
     <div id="lsFrameOtro" class="ls-frame ls-vacio">Elige una canción de la lista</div>
@@ -1333,6 +1354,7 @@ function abrirLista(id) {
   document.getElementById('lsTitulo').textContent = '🎧 ' + l.nombre;
   document.getElementById('lsCuenta').textContent = plural(l.items.length, 'canción', 'canciones');
   document.getElementById('lsBorrarLista').textContent = '🗑 Borrar esta lista'; lsBorrarArmado = false;
+  lsEditIdx = -1; document.getElementById('lsEditar').classList.add('hidden');
   renderLsList(); pintarModos(); pintarNp();
   showScreen('stepLista');
 }
@@ -1341,17 +1363,19 @@ function renderLsList() {
   document.getElementById('lsCuenta').textContent = plural(l.items.length, 'canción', 'canciones');
   if (!l.items.length) { box.innerHTML = '<div class="empty-list">Esta lista está vacía. Añade canciones con el botón de abajo.</div>'; return; }
   const aqui = lsSonando && lsSonando.lista === lsVista;
-  box.innerHTML = l.items.map((s, i) => `<div class="song-item${aqui && i === lsSonando.idx ? ' selected' : ''}" data-i="${i}"><span class="song-thumb song-num">${i + 1}</span><span class="song-title">${esc(s.titulo)}</span><span class="ls-tipo">${TIPO_TXT[s.tipo] || ''}</span></div>`).join('');
+  box.innerHTML = l.items.map((s, i) => `<div class="song-item${aqui && i === lsSonando.idx ? ' selected' : ''}${i === lsEditIdx ? ' editando' : ''}" data-i="${i}"><span class="song-thumb song-num">${i + 1}</span><span class="song-title">${esc(s.titulo)}</span>${i === lsEditIdx
+    ? `<span class="ls-flechas"><button type="button" onclick="moverEdicion(-1)" aria-label="Subir" ${i ? '' : 'disabled'}>▲</button><button type="button" onclick="moverEdicion(1)" aria-label="Bajar" ${i < l.items.length - 1 ? '' : 'disabled'}>▼</button></span>`
+    : `<span class="ls-tipo">${TIPO_TXT[s.tipo] || ''}</span>`}</div>`).join('');
 }
 (function () {   // tocar = escuchar · mantener apretado = nombre, mover, quitar
   const box = document.getElementById('lsList'); let t = null, largo = false, y0 = 0;
   const it = e => e.target.closest('.song-item');
-  box.addEventListener('pointerdown', e => { const x = it(e); if (!x) return; largo = false; y0 = e.clientY; t = setTimeout(() => { largo = true; if (navigator.vibrate) navigator.vibrate(30); opcionesCancion(+x.dataset.i); }, 600); });
+  box.addEventListener('pointerdown', e => { const x = it(e); if (!x || e.target.closest('.ls-flechas')) return; largo = false; y0 = e.clientY; t = setTimeout(() => { largo = true; if (navigator.vibrate) navigator.vibrate(30); iniciarEdicion(+x.dataset.i); }, 600); });
   const no = () => clearTimeout(t);
   box.addEventListener('pointermove', e => { if (Math.abs(e.clientY - y0) > 10) no(); });
   ['pointerup', 'pointercancel'].forEach(ev => box.addEventListener(ev, no));
   box.addEventListener('contextmenu', e => { if (it(e)) e.preventDefault(); });
-  box.addEventListener('click', e => { const x = it(e); if (!x || largo) return; lsTocar(+x.dataset.i); });
+  box.addEventListener('click', e => { const x = it(e); if (!x || largo || e.target.closest('.ls-flechas')) return; lsTocar(+x.dataset.i); });
 })();
 function lsTocar(i) {
   if (lsSonando && lsSonando.lista === lsVista && lsSonando.idx === i) { lsPlayPausa(); return; }
@@ -1393,6 +1417,34 @@ function quitarCancion() {
   if (lsSonando && lsSonando.lista === lsVista) { if (lsSonando.idx === nmIdx) lsParar(); else if (lsSonando.idx > nmIdx) lsSonando.idx--; }
   l.items.splice(nmIdx, 1); lsHist = []; guardarListas(); renderLsList(); pintarNp(); closeModal('nombreModal');
   showToast('Canción quitada de la lista.');
+}
+/* v1.26: editar una canción (mantener apretada): nombre arriba, encima del vídeo; flechas en su fila */
+let lsEditIdx = -1, lsEdBorrarArmado = false;
+function iniciarEdicion(i) {
+  const l = listaPorId(lsVista); if (!l || !l.items[i]) return;
+  lsEditIdx = i; lsEdBorrarArmado = false;
+  document.getElementById('lsEdNombre').value = l.items[i].titulo;
+  document.getElementById('lsEdBorrar').textContent = 'Eliminar';
+  document.getElementById('lsEditar').classList.remove('hidden');
+  renderLsList();
+}
+function cerrarEdicion() { lsEditIdx = -1; document.getElementById('lsEditar').classList.add('hidden'); renderLsList(); }
+function guardarEdicion() {
+  const l = listaPorId(lsVista), v = document.getElementById('lsEdNombre').value.trim(); if (!l || !l.items[lsEditIdx] || !v) return;
+  l.items[lsEditIdx].titulo = v; guardarListas(); pintarNp(); cerrarEdicion(); showToast('Nombre guardado.');
+}
+function moverEdicion(d) {
+  const l = listaPorId(lsVista), i = lsEditIdx, j = i + d; if (!l || j < 0 || j >= l.items.length) return;
+  [l.items[i], l.items[j]] = [l.items[j], l.items[i]];
+  if (lsSonando && lsSonando.lista === lsVista) { if (lsSonando.idx === i) lsSonando.idx = j; else if (lsSonando.idx === j) lsSonando.idx = i; }
+  lsEditIdx = j; lsHist = []; guardarListas(); renderLsList(); pintarNp();
+}
+function eliminarEdicion() {
+  const b = document.getElementById('lsEdBorrar');
+  if (!lsEdBorrarArmado) { lsEdBorrarArmado = true; b.textContent = '¿Seguro? Toca otra vez'; return; }
+  const l = listaPorId(lsVista), i = lsEditIdx; if (!l || !l.items[i]) return;
+  if (lsSonando && lsSonando.lista === lsVista) { if (lsSonando.idx === i) lsParar(); else if (lsSonando.idx > i) lsSonando.idx--; }
+  l.items.splice(i, 1); lsHist = []; guardarListas(); pintarNp(); cerrarEdicion(); showToast('Canción quitada de la lista.');
 }
 let lsBorrarArmado = false;
 function borrarLista() {
@@ -1699,7 +1751,8 @@ function pushBackTrap() { try { history.pushState({ trap: true }, ''); } catch (
 window.addEventListener('popstate', () => {
   // atrás: cierra la ventana abierta; si no hay, vuelve a inicio; en inicio no sale de la app
   const open = MODALS.find(id => !document.getElementById(id).classList.contains('hidden'));
-  if (!document.getElementById('menuPanel').classList.contains('hidden')) toggleMenu();
+  if (screen === 'stepLista' && lsEditIdx >= 0) cerrarEdicion();
+  else if (!document.getElementById('menuPanel').classList.contains('hidden')) toggleMenu();
   else if (open) closeModal(open);
   else if (screen === 'stepLista') abrirListas();
   else if (screen !== 'stepHome') goHome();
@@ -1717,7 +1770,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.25', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.26', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
