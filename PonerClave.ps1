@@ -1,6 +1,6 @@
-# Pone en GitHub la clave de firma (la misma de Amable PC) para que el repositorio Amable-Music-Android compile el APK firmado.
+# Pone en GitHub la clave de firma (la misma de Amable PC) para que el repositorio Amable-Music compile el APK firmado.
 # Se ejecuta una sola vez. Los secretos no se muestran en pantalla.
-$repo = 'GCalabro12/Amable-Music-Android'
+$repo = 'GCalabro12/Amable-Music'
 $claves = 'D:\Google Drive (info@practicaintegral.club)\1DV Proyectos y Facilitadores\APPs WEBs\6  App  Amable PC\Android\Claves'
 $p12 = Join-Path $claves 'pasos-release.p12'
 $pw  = Join-Path $claves 'keystore-password.txt'

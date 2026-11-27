@@ -10,7 +10,7 @@ La app [Amable Music](https://amable-music.web.app) (by Práctica Integral) en u
 
 ## Descargar
 
-👉 **[Amable-Music.apk (última versión)](https://github.com/GCalabro12/Amable-Music-Android/releases/latest/download/Amable-Music.apk)**
+👉 **[Amable-Music.apk (última versión)](https://github.com/GCalabro12/Amable-Music/releases/latest/download/Amable-Music.apk)**
 
 Ábrelo en el móvil y acepta «instalar apps de origen desconocido» la primera vez. Para actualizar, descarga e instala encima: se conservan los datos.
 
