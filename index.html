@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/logo-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.32</title>
+<title>Amable Music v1.33</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
@@ -261,6 +261,7 @@
   #lsList .song-item.selected .song-title { color: #5eead4; }
   #lsList .song-thumb.song-num { color: #5eead4; }
   #lsList .song-item.selected .song-thumb.song-num { background: #0d9488; border-color: #0d9488; color: #fff; }
+  .song-title .ls-dur { display: block; font-size: .75rem; font-weight: 500; color: #94a3b8; margin-top: .1rem; font-variant-numeric: tabular-nums; }
   .ls-tipo { margin-left: auto; padding-left: .5rem; font-size: .75rem; color: #94a3b8; white-space: nowrap; }
   .btn-teal { background: #0d9488; }
   .ls-editar { position: absolute; inset: 0; z-index: 5; background: #1d2f3a; border-radius: .8rem; padding: 1rem .9rem; text-align: left; overflow: auto; }
@@ -304,7 +305,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.32</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.33</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -1008,10 +1009,10 @@ function updateMediaSession() {
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
   const set = (a, h) => { try { ms.setActionHandler(a, h); } catch (e) {} };
-  set('play', playAudio);
-  set('pause', () => audio.pause());
-  set('previoustrack', prevSong);
-  set('nexttrack', nextSong);
+  set('play', () => msFuente === 'lista' ? lsPlayPausa() : playAudio());
+  set('pause', () => msFuente === 'lista' ? lsPausar() : audio.pause());
+  set('previoustrack', () => msFuente === 'lista' ? lsAnterior() : prevSong());
+  set('nexttrack', () => msFuente === 'lista' ? lsSiguiente() : nextSong());
   set('seekto', d => { if (d && d.seekTime != null) audio.currentTime = d.seekTime; });
   set('seekbackward', d => { audio.currentTime = Math.max(0, audio.currentTime - ((d && d.seekOffset) || 10)); });
   set('seekforward', d => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((d && d.seekOffset) || 10)); });
@@ -1402,18 +1403,19 @@ function abrirLista(id) {
   const l = listaPorId(id); if (!l) return;
   lsVista = id;
   document.getElementById('lsTitulo').innerHTML = ic('headphones', 1) + esc(l.nombre);
-  document.getElementById('lsCuenta').textContent = plural(l.items.length, 'canción', 'canciones');
+  document.getElementById('lsCuenta').textContent = cuentaTxt(l);
   document.getElementById('lsBorrarLista').innerHTML = ic('trash', 1) + 'Borrar esta lista'; lsBorrarArmado = false;
   lsEditIdx = -1; document.getElementById('lsEditar').classList.add('hidden');
   renderLsList(); pintarModos(); pintarNp();
   showScreen('stepLista');
+  rellenarDur();   // v1.33: averigua en segundo plano la duración de las que aún no la tienen
 }
 function renderLsList() {
   const l = listaPorId(lsVista), box = document.getElementById('lsList'); if (!l) return;
-  document.getElementById('lsCuenta').textContent = plural(l.items.length, 'canción', 'canciones');
+  document.getElementById('lsCuenta').textContent = cuentaTxt(l);
   if (!l.items.length) { box.innerHTML = '<div class="empty-list">Esta lista está vacía. Añade canciones con el botón de abajo.</div>'; return; }
   const aqui = lsSonando && lsSonando.lista === lsVista;
-  box.innerHTML = l.items.map((s, i) => `<div class="song-item${aqui && i === lsSonando.idx ? ' selected' : ''}${i === lsEditIdx ? ' editando' : ''}" data-i="${i}"><span class="song-thumb song-num">${i + 1}</span><span class="song-title">${esc(s.titulo)}</span>${i === lsEditIdx
+  box.innerHTML = l.items.map((s, i) => `<div class="song-item${aqui && i === lsSonando.idx ? ' selected' : ''}${i === lsEditIdx ? ' editando' : ''}" data-i="${i}"><span class="song-thumb song-num">${i + 1}</span><span class="song-title">${esc(s.titulo)}${durDe(s) ? `<small class="ls-dur">${fmtDur(durDe(s))}</small>` : ''}</span>${i === lsEditIdx
     ? `<span class="ls-flechas"><button type="button" onclick="moverEdicion(-1)" aria-label="Subir" ${i ? '' : 'disabled'}>${ic('up')}</button><button type="button" onclick="moverEdicion(1)" aria-label="Bajar" ${i < l.items.length - 1 ? '' : 'disabled'}>${ic('down')}</button></span>`
     : `<span class="ls-tipo">${TIPO_TXT[s.tipo] || ''}</span>`}</div>`).join('');
 }
@@ -1524,6 +1526,86 @@ function pasarA(id) {
   lsHist = []; guardarListas(); pintarNp(); cerrarEdicion();
   showToast('Pasada a «' + dest.nombre + '».');
 }
+/* ---------- v1.33: duración de las canciones de una lista ----------
+   it.dur = segundos. Suno: SUNO_DUR. YouTube: un reproductor escondido las va leyendo (cue + getDuration) mientras
+   la lista está abierta. Spotify: se sabe al sonar. Audio directo: metadatos del archivo. Se guarda en la lista. */
+const fmtDur = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const durDe = it => it.dur || (it.tipo === 'suno' ? SUNO_DUR[it.ref] : 0) || 0;
+function cuentaTxt(l) {
+  const base = plural(l.items.length, 'canción', 'canciones');
+  if (!l.items.length || !l.items.every(x => durDe(x))) return base;
+  const t = l.items.reduce((a, x) => a + durDe(x), 0), h = Math.floor(t / 3600), m = Math.round(t % 3600 / 60);
+  return base + ' · ' + (h ? h + ' h ' + m + ' min' : Math.max(1, m) + ' min');
+}
+function ponerDur(it, d) {
+  d = Math.round(+d); if (!it || !d || d < 1 || it.dur === d) return false;
+  it.dur = d; return true;
+}
+function itemSonando() { const l = lsSonando && listaPorId(lsSonando.lista); return l && l.items[lsSonando.idx]; }
+function durConocida() { if (ponerDur(itemSonando(), arguments[0])) { guardarListas(true); renderLsList(); } }
+let durYtP = null, durCola = false; const durIntentada = new Set();
+async function durYt(id) {
+  await ytApi();
+  if (!durYtP) {
+    const div = document.createElement('div'); div.id = 'lsDurYt'; div.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:120px;pointer-events:none';
+    document.body.appendChild(div);
+    durYtP = new Promise(ok => { const p = new YT.Player('lsDurYt', { width: 200, height: 120, playerVars: { playsinline: 1 }, events: { onReady: () => ok(p) } }); });
+  }
+  const p = await durYtP;
+  try { p.mute(); p.cueVideoById(id); } catch (e) { return 0; }
+  for (let i = 0; i < 24; i++) {
+    await new Promise(r => setTimeout(r, 250));
+    try { const d = p.getDuration(), v = p.getVideoData(); if (d > 0 && v && v.video_id === id) return d; } catch (e) {}
+  }
+  return 0;
+}
+function durAudio(url) {
+  return new Promise(ok => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = () => ok(0); setTimeout(() => ok(0), 6000); a.src = url; });
+}
+async function rellenarDur() {
+  if (durCola) return; durCola = true; let cambios = 0;
+  try {
+    while (screen === 'stepLista') {
+      const l = listaPorId(lsVista); if (!l) break;
+      const it = l.items.find(x => !durDe(x) && (x.tipo === 'yt' || x.tipo === 'audio') && !durIntentada.has(x.tipo + x.ref)); if (!it) break;
+      durIntentada.add(it.tipo + it.ref);
+      const d = it.tipo === 'yt' ? await durYt(it.ref) : await durAudio(it.ref);
+      if (ponerDur(it, d)) { cambios++; renderLsList(); if (cambios % 10 === 0) guardarListas(true); }
+    }
+  } finally { durCola = false; if (cambios) guardarListas(); }
+}
+
+/* ---------- v1.33: pantalla de bloqueo y seguir sonando ----------
+   Media Session: título, portada y botones (⏮ ⏯ ⏭) en la pantalla de bloqueo y en la notificación. Los audios propios
+   y los MP3 por enlace siguen sonando con la pantalla apagada. YouTube, Spotify y Suno son reproductores de otros:
+   el móvil puede pararlos al apagar la pantalla; si pasa, al volver a encender la pantalla siguen solos (visibilitychange). */
+let msFuente = 'audio';
+function msLista() {
+  msFuente = 'lista';
+  if (!('mediaSession' in navigator)) return;
+  const l = lsSonando && listaPorId(lsSonando.lista), it = l && l.items[lsSonando.idx]; if (!it) return;
+  const logo = new URL('iconos/logo-512.png', location.href).href;
+  let art = [];
+  if (it.tipo === 'yt') art = [{ src: 'https://i.ytimg.com/vi/' + it.ref + '/hqdefault.jpg', sizes: '480x360', type: 'image/jpeg' }];
+  else if (it.tipo === 'suno') { const c = sunoCover(it.ref); if (c) art = [{ src: c, sizes: '400x400', type: 'image/jpeg' }]; }
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: it.titulo, artist: 'Amable Music', album: l.nombre, artwork: art.concat([{ src: logo, sizes: '512x512', type: 'image/png' }]) }); } catch (e) {}
+}
+function lsPausar() {
+  if (!lsSonando) return;
+  if (lsTipo === 'yt' && ytPlayer) { try { ytPlayer.pauseVideo(); } catch (e) {} }
+  else if (lsTipo === 'sp' && spCtrl) { try { spCtrl.pause(); } catch (e) {} }
+  else if (lsTipo === 'audio') lsAudio.pause();
+  pintarPlay();
+}
+audio.addEventListener('play', () => { msFuente = 'audio'; });
+let lsSonabaAntes = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { lsSonabaAntes = !!lsSonando && lsSonandoAhora(); return; }
+  if (lsSonabaAntes && lsSonando && ['yt', 'sp', 'audio'].includes(lsTipo)) {
+    lsSonabaAntes = false;
+    setTimeout(() => { if (lsSonando && !lsSonandoAhora()) lsPlayPausa(); }, 500);
+  }
+});
 let lsBorrarArmado = false;
 function borrarLista() {
   const b = document.getElementById('lsBorrarLista');
@@ -1599,7 +1681,7 @@ async function ytPreparado() {
     ytPlayer = new YT.Player('lsYt', { width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0 },
       events: {
         onReady: () => ok(ytPlayer),
-        onStateChange: e => { if (lsTipo !== 'yt') return; if (e.data === 0) lsFin(); pintarPlay(); },
+        onStateChange: e => { if (lsTipo !== 'yt') return; if (e.data === 0) lsFin(); if (e.data === 1) { try { durConocida(ytPlayer.getDuration()); } catch (x) {} } pintarPlay(); },
         onError: () => { if (lsTipo === 'yt') { showToast('Este vídeo no se deja reproducir fuera de YouTube. Paso al siguiente.'); setTimeout(lsFin, 800); } }
       } });
   });
@@ -1626,7 +1708,7 @@ async function spPreparado(uri) {
       spCtrl = c;
       c.addListener('playback_update', e => {
         const d = e && e.data; if (!d || lsTipo !== 'sp') return;
-        spPausado = d.isPaused; pintarPlay();
+        spPausado = d.isPaused; pintarPlay(); if (d.duration > 0) durConocida(d.duration / 1000);
         // solo las canciones sueltas avanzan solas; un álbum o una lista de Spotify sigue dentro de Spotify
         if (/^spotify:(track|episode):/.test(spUri) && d.duration > 0 && d.position >= d.duration - 800 && !lsFinMarcado) { lsFinMarcado = true; lsFin(); }
       });
@@ -1665,6 +1747,7 @@ async function lsReproducir(listaId, idx) {
     mostrarMarco('audio', ic('music')); lsAudio.src = it.ref; lsAudio.play().catch(() => {});
   }
   anotarEscucha(it.titulo);
+  msLista();
   pintarPlay(); pintarVolNota();
 }
 let lsSunoT = null;
@@ -1741,6 +1824,7 @@ function pintarModos() { document.querySelectorAll('#lsModos button').forEach(b 
 lsAudio.addEventListener('ended', () => { if (lsTipo === 'audio') lsFin(); });
 document.getElementById('lsVol').value = lsVol; lsAudio.volume = lsVol / 100;
 ['play', 'pause'].forEach(ev => lsAudio.addEventListener(ev, pintarPlay));
+lsAudio.addEventListener('loadedmetadata', () => { if (lsTipo === 'audio') durConocida(lsAudio.duration); });
 lsAudio.addEventListener('error', () => { if (lsTipo === 'audio' && lsAudio.getAttribute('src')) { showToast('No se pudo cargar ese audio. Paso al siguiente.'); setTimeout(lsFin, 800); } });
 
 /* ---------- MENÚ ☰ ---------- */
@@ -1864,7 +1948,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.32', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.33', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
