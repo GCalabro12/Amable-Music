@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/logo-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.37</title>
+<title>Amable Music v1.38</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
@@ -49,6 +49,8 @@
   #loginGate .card { margin: auto 0; }
   #loginGate .logo-gate { display: block; width: 130px; height: 130px; margin: 0 auto .8rem; }
   #loginGate .gate-sin { background: none; color: #94a3b8; font-weight: 600; font-size: .9rem; text-decoration: underline; margin-top: 1rem; }
+  .es-nativa .auth-g, .es-nativa .auth-o { display: none; }
+  .es-nativa #mpInstalar, .es-nativa #installBtnHome, .es-nativa #installModal { display: none !important; }
   .btn-listas { background: #0d9488; }
   .btn-listas:hover { background: #0f766e; }
   .orden-fila { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; padding: .55rem .6rem; border-radius: .8rem; color: #fff; font-weight: 700; text-align: left; }
@@ -329,7 +331,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.37</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.38</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -1667,6 +1669,35 @@ function pintarMini() {
 }
 function miniAmpliar() { if (!lsSonando) return; lsGrande = true; abrirLista(lsSonando.lista); }
 function lsReducir() { lsGrande = false; pintarMini(); }
+/* ---------- v1.38: app de Android (club.practicaintegral.music) ----------
+   La app nativa carga esta misma web en un WebView y le presta window.AndroidMusic: un servicio de música mantiene
+   el audio vivo con la pantalla apagada y pone ⏮ ⏯ ⏭ en la notificación; sus botones llegan aquí por window.nativoCtl. */
+const ES_NATIVA = typeof window.AndroidMusic !== 'undefined' && !!window.AndroidMusic;
+if (ES_NATIVA) document.documentElement.classList.add('es-nativa');
+let nativoUltimo = '';
+function nativoEstado() {
+  if (!ES_NATIVA) return;
+  let titulo = '', suena = false;
+  if (msFuente === 'lista' && lsSonando) { const it = itemSonando(); titulo = it ? it.titulo : ''; suena = lsSonandoAhora(); }
+  else {
+    const sec = playingSection && sectionOf(playingSection), s = sec && sec.items[current];
+    if (s && (audio.currentTime > 0 || !audio.paused)) { titulo = s.title; suena = !audio.paused; }
+  }
+  const k = titulo + '|' + suena; if (k === nativoUltimo) return; nativoUltimo = k;
+  try { AndroidMusic.estado(titulo, suena); } catch (e) {}
+}
+window.nativoCtl = a => {
+  const lista = msFuente === 'lista' && !!lsSonando;
+  if (a === 'prev') { lista ? lsAnterior() : prevSong(); }
+  else if (a === 'next') { lista ? lsSiguiente() : nextSong(); }
+  else if (a === 'play') { lista ? lsPlayPausa() : (audio.paused ? playAudio() : audio.pause()); }
+  else if (a === 'pause') { lista ? lsPausar() : audio.pause(); }
+  setTimeout(nativoEstado, 300);
+};
+if (ES_NATIVA) {
+  setInterval(nativoEstado, 3000);
+  ['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, () => setTimeout(nativoEstado, 100)));
+}
 let lsBorrarArmado = false;
 function borrarLista() {
   const b = document.getElementById('nmBorrarLista');
@@ -1868,7 +1899,7 @@ function lsSonandoAhora() {
   if (lsTipo === 'audio') return !lsAudio.paused;
   return true;
 }
-function pintarPlay() { const b = document.getElementById('lsPlay'); if (b) b.innerHTML = lsSonandoAhora() ? ic('pause') : ic('play'); pintarMini(); }
+function pintarPlay() { const b = document.getElementById('lsPlay'); if (b) b.innerHTML = lsSonandoAhora() ? ic('pause') : ic('play'); pintarMini(); try { nativoEstado(); } catch (e) {} }
 function pintarNp() {
   const np = document.getElementById('lsNp');
   pintarMini();
@@ -1901,6 +1932,7 @@ function toggleMenu() {
 }
 async function compartirApp() {
   const d = { title: 'Amable Music', text: 'Amable Music, de Práctica Integral: tu música, tus listas y resúmenes de libros.', url: 'https://amable-music.web.app/' };
+  if (ES_NATIVA && AndroidMusic.compartir) { AndroidMusic.compartir(d.text + ' ' + d.url); return; }
   try { if (navigator.share) { await navigator.share(d); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(d.url); showToast('Enlace de la app copiado.'); } catch (e) { showToast(d.url); }
 }
@@ -1923,6 +1955,7 @@ const AUTH_ERR = {
 const authError = e => AUTH_ERR[e && e.code] || ('No se pudo (' + ((e && e.code) || 'error') + '). Prueba otra vez.');
 function authListo() { if (!fbAuth) { authMsg('Aún se está cargando la cuenta. Espera un momento y vuelve a probar.'); return false; } return true; }
 async function authGoogle() {
+  if (ES_NATIVA) { authMsg('En la app de Android entra con tu correo y contraseña: Google no deja abrir su ventana dentro de una app.'); return; }
   if (!authListo()) return; authMsg('');
   const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await fbAuth.signInWithPopup(p); }
@@ -2014,10 +2047,11 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.37', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.38', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  if (ES_NATIVA && AndroidMusic.guardarArchivo) { const r = AndroidMusic.guardarArchivo(name, json); showToast(r ? 'No se pudo guardar: ' + r : 'Copia guardada en Descargas: ' + name); return; }
   try {
     const file = new File([json], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
