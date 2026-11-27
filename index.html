@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/logo-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.36</title>
+<title>Amable Music v1.37</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
@@ -259,6 +259,7 @@
   .ls-frame.suno iframe { width: 100%; height: 200px; border: 0; display: block; }
   .ls-frame.audio { background: transparent; text-align: center; font-size: 2.6rem; padding: .4rem 0; }
   .ls-vacio { color: #5eead4; padding: 1.6rem .5rem; text-align: center; background: transparent; }
+  .ls-player .ls-np { padding-right: 2.2rem; }
   .ls-np { font-weight: 800; color: #e2e8f0; margin: .55rem 0 .1rem; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ls-np .np-num { color: #5eead4; }
   .ls-aviso { font-size: .75rem; color: #94a3b8; min-height: 1em; }
@@ -267,6 +268,18 @@
   .ls-modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
   .ls-modos button { margin: 0; padding: .45rem .2rem; font-size: .85rem; background: #334155; color: #cbd5e1; }
   .ls-vol { margin-top: .55rem; }
+  .ls-reducir { position: absolute; top: .25rem; right: .25rem; z-index: 6; width: 2.2rem; height: 2.2rem; margin: 0; padding: 0; background: rgba(15,23,42,.55); border: 0; border-radius: 50%; color: #e2e8f0; display: flex; align-items: center; justify-content: center; }
+  .ls-reducir .ic { width: 1.2rem; height: 1.2rem; margin: 0; }
+  .ls-player.oculto { position: fixed; left: -9999px; top: 0; width: min(92vw, 420px); margin: 0; }
+  .card.fuera { position: fixed; left: -9999px; top: 0; width: min(92vw, 480px); pointer-events: none; min-height: 0; }
+  .mini-ls { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: min(94vw, 440px); z-index: 60; display: flex; align-items: center; gap: .3rem;
+    background: #134e4a; border: 1px solid #14b8a6; border-radius: 2rem; padding: .3rem .45rem .3rem .9rem; box-shadow: 0 8px 22px rgba(0,0,0,.55); }
+  .mini-ls .ml-info { flex: 1; min-width: 0; width: auto; display: flex; align-items: center; gap: .4rem; background: none; border: 0; margin: 0; padding: .3rem 0; color: #f0fdfa; font-weight: 700; font-size: .9rem; text-align: left; }
+  .mini-ls .ml-info span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-ls .ml-b { width: 2.7rem; height: 2.7rem; margin: 0; padding: 0; border-radius: 50%; background: transparent; border: 0; color: #f0fdfa; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .mini-ls .ml-b.play { background: #0d9488; }
+  .mini-ls .ic { width: 1.3rem; height: 1.3rem; margin: 0; vertical-align: middle; }
+  body.con-mini .card { padding-bottom: 5.8rem; }
   .ls-modos button.on { background: #0d9488; color: #fff; }
   #lsList .song-item.selected { border-color: #2dd4bf; background: rgba(45,212,191,.12); }
   #lsList .song-item.selected .song-title { color: #5eead4; }
@@ -316,7 +329,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.36</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.37</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -342,7 +355,8 @@
   <div class="topbar"><button type="button" class="tb-back" onclick="abrirListas()" aria-label="Volver a Mis listas" title="Volver a Mis listas"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></button><img class="tb-logo" src="iconos/logo-192.png" alt=""><span class="tb-nombre"><span class="amable">Amable</span> Music</span><button type="button" class="tb-inicio" onclick="goHome()" aria-label="Ir al inicio" title="Ir al inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button></div>
   <div class="ls-titulo"><h1 id="lsTitulo" style="margin:0">Lista</h1><button type="button" onclick="renombrarLista()" title="Cambiar el nombre" aria-label="Cambiar el nombre de la lista"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button></div>
   <p class="hint" id="lsCuenta" style="text-align:center;margin:.2rem 0 .6rem"></p>
-  <div class="ls-player">
+  <div class="ls-player" id="lsPlayer">
+    <button type="button" class="ls-reducir" id="lsReducir" onclick="lsReducir()" aria-label="Reducir el reproductor" title="Reducir"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div id="lsEditar" class="ls-editar hidden">
       <button type="button" class="ls-editar-x" onclick="cerrarEdicion()" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div class="ls-editar-tit"><svg class="ic ict" aria-hidden="true"><use href="#i-pencil"/></svg>Nombre de la canción</div>
@@ -409,6 +423,14 @@
     </div>
     <button type="button" class="btn-outline" onclick="closeModal('nombreModal')">Cancelar</button>
   </div>
+</div>
+
+<!-- Minirreproductor flotante (v1.37): título + los tres botones básicos -->
+<div id="miniLs" class="mini-ls hidden">
+  <button type="button" class="ml-info" onclick="miniAmpliar()" aria-label="Ampliar el reproductor" title="Ampliar"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span id="mlTitulo"></span></button>
+  <button type="button" class="ml-b" onclick="lsAnterior()" aria-label="Anterior"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+  <button type="button" class="ml-b play" id="mlPlay" onclick="lsPlayPausa()" aria-label="Reproducir o pausar"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
+  <button type="button" class="ml-b" onclick="lsSiguiente()" aria-label="Siguiente"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
 </div>
 
 <!-- Entrada (v1.30): obligatoria; sale siempre que no hayas entrado con tu cuenta -->
@@ -680,6 +702,7 @@ let screen = 'stepHome';
 function showScreen(id) {
   screen = id;
   SCREENS.forEach(s => document.getElementById(s).classList.toggle('hidden', s !== id));
+  try { pintarMini(); } catch (e) {}
   window.scrollTo(0, 0);
 }
 function goHome() { renderHome(); showScreen('stepHome'); }
@@ -1491,9 +1514,9 @@ function iniciarEdicion(i) {
   document.getElementById('lsEdBorrar').textContent = 'Eliminar';
   document.getElementById('lsEdDestinos').classList.add('hidden');
   document.getElementById('lsEditar').classList.remove('hidden');
-  renderLsList();
+  renderLsList(); pintarMini();
 }
-function cerrarEdicion() { lsEditIdx = -1; document.getElementById('lsEditar').classList.add('hidden'); renderLsList(); }
+function cerrarEdicion() { lsEditIdx = -1; document.getElementById('lsEditar').classList.add('hidden'); renderLsList(); pintarMini(); }
 function guardarEdicion() {
   const l = listaPorId(lsVista), v = document.getElementById('lsEdNombre').value.trim(); if (!l || !l.items[lsEditIdx] || !v) return;
   l.items[lsEditIdx].titulo = v; guardarListas(); pintarNp(); cerrarEdicion(); showToast('Nombre guardado.');
@@ -1618,6 +1641,32 @@ document.addEventListener('visibilitychange', () => {
     setTimeout(() => { if (lsSonando && !lsSonandoAhora()) lsPlayPausa(); }, 500);
   }
 });
+/* ---------- v1.37: minirreproductor flotante ----------
+   Con una canción de YouTube o un audio sonando, el reproductor grande se esconde (sigue cargado, fuera de pantalla)
+   y abajo queda una barra flotante con el título y los tres botones básicos, en todas las pantallas. Tocar el título
+   lo amplía (vídeo, modos, volumen); la flechita ▾ lo vuelve a reducir. Spotify y Suno necesitan verse para sonar. */
+let lsGrande = false;
+const lsEsMini = () => !!lsSonando && (lsTipo === 'yt' || lsTipo === 'audio');
+const lsGrandeAhora = () => lsEditIdx >= 0 || lsGrande || (!!lsSonando && !lsEsMini());
+function pintarMini() {
+  try {
+    const grande = lsGrandeAhora(), enLista = screen === 'stepLista';
+    document.getElementById('lsPlayer').classList.toggle('oculto', !grande);
+    document.getElementById('lsReducir').classList.toggle('hidden', !(lsGrande && lsEsMini() && lsEditIdx < 0));
+    const barra = lsEsMini() && !(enLista && grande);
+    document.getElementById('miniLs').classList.toggle('hidden', !barra);
+    document.body.classList.toggle('con-mini', barra);
+    const it = itemSonando(); if (it) document.getElementById('mlTitulo').textContent = it.titulo;
+    document.getElementById('mlPlay').innerHTML = ic(lsSonandoAhora() ? 'pause' : 'play');
+    // la pantalla de la lista sigue "viva" (fuera de pantalla) mientras suena algo de otra pantalla, para que no se pare
+    const card = document.getElementById('stepLista');
+    if (enLista) card.classList.remove('fuera');
+    else if (lsEsMini()) { card.classList.remove('hidden'); card.classList.add('fuera'); }
+    else { card.classList.remove('fuera'); card.classList.add('hidden'); }
+  } catch (e) {}
+}
+function miniAmpliar() { if (!lsSonando) return; lsGrande = true; abrirLista(lsSonando.lista); }
+function lsReducir() { lsGrande = false; pintarMini(); }
 let lsBorrarArmado = false;
 function borrarLista() {
   const b = document.getElementById('nmBorrarLista');
@@ -1819,9 +1868,10 @@ function lsSonandoAhora() {
   if (lsTipo === 'audio') return !lsAudio.paused;
   return true;
 }
-function pintarPlay() { const b = document.getElementById('lsPlay'); if (b) b.innerHTML = lsSonandoAhora() ? ic('pause') : ic('play'); }
+function pintarPlay() { const b = document.getElementById('lsPlay'); if (b) b.innerHTML = lsSonandoAhora() ? ic('pause') : ic('play'); pintarMini(); }
 function pintarNp() {
   const np = document.getElementById('lsNp');
+  pintarMini();
   if (!lsSonando) { np.innerHTML = ''; return; }
   const l = listaPorId(lsSonando.lista), it = l && l.items[lsSonando.idx]; if (!it) { np.innerHTML = ''; return; }
   np.innerHTML = `<span class="np-num">${lsSonando.idx + 1}/${l.items.length}</span> ${esc(it.titulo)}` + (lsSonando.lista !== lsVista ? ` <span class="hint">· ${esc(l.nombre)}</span>` : '');
@@ -1964,7 +2014,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.36', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.37', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
