@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/logo-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.35</title>
+<title>Amable Music v1.36</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
@@ -316,7 +316,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.35</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.36</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -1740,23 +1740,27 @@ function mostrarMarco(tipo, html) {
 async function lsReproducir(listaId, idx) {
   const l = listaPorId(listaId); if (!l || !l.items[idx]) return;
   const it = l.items[idx];
+  // v1.36: una canción de Suno que ya está en la app como archivo (las de «Canciones de libros») suena desde el archivo,
+  // que sí sigue sonando con la pantalla apagada, en vez de desde el reproductor incrustado de Suno
+  const loc = it.tipo === 'suno' ? SECTIONS.flatMap(x => x.items).find(x => x.suno === it.ref) : null;
+  const tipo = loc ? 'audio' : it.tipo;
   audio.pause(); stopSuno();                       // no suenan dos cosas a la vez
-  lsPausarTodo(it.tipo);
-  lsSonando = { lista: listaId, idx }; lsTipo = it.tipo; lsFinMarcado = false; spUri = null;
-  document.getElementById('lsAviso').textContent = '';
+  lsPausarTodo(tipo);
+  lsSonando = { lista: listaId, idx }; lsTipo = tipo; lsFinMarcado = false; spUri = null;
+  document.getElementById('lsAviso').textContent = (tipo === 'yt' || tipo === 'sp' || tipo === 'suno') ? 'Este reproductor es de otra empresa: al salir de la app o apagar la pantalla suele parar.' : '';
   renderLsList(); pintarNp();
-  if (it.tipo === 'yt') {
+  if (tipo === 'yt') {
     mostrarMarco('yt'); const p = await ytPreparado(); p.loadVideoById(it.ref); try { p.setVolume(lsVol); } catch (e) {}
-  } else if (it.tipo === 'sp') {
+  } else if (tipo === 'sp') {
     mostrarMarco('sp'); spUri = it.ref; const c = await spPreparado(it.ref); setTimeout(() => { try { c.play(); } catch (e) {} }, 700);
-    if (!/^spotify:(track|episode):/.test(it.ref)) document.getElementById('lsAviso').textContent = 'Es un álbum o una lista de Spotify: sigue dentro de Spotify. Para pasar a la siguiente de tu lista, pulsa «Siguiente».';
-  } else if (it.tipo === 'suno') {
+    if (!/^spotify:(track|episode):/.test(it.ref)) document.getElementById('lsAviso').textContent += ' Es un álbum o una lista de Spotify: sigue dentro de Spotify. Para pasar a la siguiente de tu lista, pulsa «Siguiente».';
+  } else if (tipo === 'suno') {
     mostrarMarco('suno', `<iframe src="https://suno.com/embed/${esc(it.ref)}?autoplay=1" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; encrypted-media" title="${esc(it.titulo)}"></iframe>`);
     const d = SUNO_DUR[it.ref];
     if (d) { clearTimeout(lsSunoT); lsSunoT = setTimeout(() => { if (lsSonando && lsTipo === 'suno') lsFin(); }, (d + SUNO_LOAD_S + 1) * 1000); }
-    else document.getElementById('lsAviso').textContent = 'En las canciones de Suno añadidas por enlace, pulsa «Siguiente» al acabar.';
+    else document.getElementById('lsAviso').textContent += ' En las canciones de Suno añadidas por enlace, pulsa «Siguiente» al acabar.';
   } else {
-    mostrarMarco('audio', ic('music')); lsAudio.src = it.ref; lsAudio.play().catch(() => {});
+    mostrarMarco('audio', ic('music')); lsAudio.src = loc ? fileUrl(loc) : it.ref; lsAudio.play().catch(() => {});
   }
   anotarEscucha(it.titulo);
   msLista();
@@ -1960,7 +1964,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.35', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.36', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
