@@ -209,6 +209,13 @@ public class MainActivity extends Activity {
                     + JSONObject.quote(token) + "," + JSONObject.quote(error) + ")", null))));
         }
 
+        /** Versión de esta app de Android (la web la enseña en la pantalla de entrar). */
+        @JavascriptInterface
+        public String version() {
+            try { return MainActivity.this.getPackageManager().getPackageInfo(MainActivity.this.getPackageName(), 0).versionName; }
+            catch (Exception e) { return "?"; }
+        }
+
         /** navigator.share no funciona en el WebView: se abre el menú de compartir de Android. */
         @JavascriptInterface
         public void compartir(String texto) {
