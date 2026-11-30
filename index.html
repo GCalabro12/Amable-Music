@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/logo-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.39</title>
+<title>Amable Music v1.40</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
@@ -50,6 +50,7 @@
   #loginGate .logo-gate { display: block; width: 130px; height: 130px; margin: 0 auto .8rem; }
   #loginGate .gate-sin { background: none; color: #94a3b8; font-weight: 600; font-size: .9rem; text-decoration: underline; margin-top: 1rem; }
   .es-nativa #mpInstalar, .es-nativa #installBtnHome, .es-nativa #installModal { display: none !important; }
+  .gate-ver { text-align: center; color: #64748b; font-size: .75rem; margin-top: 1.4rem; }
   .btn-listas { background: #0d9488; }
   .btn-listas:hover { background: #0f766e; }
   .orden-fila { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; padding: .55rem .6rem; border-radius: .8rem; color: #fff; font-weight: 700; text-align: left; }
@@ -330,7 +331,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.39</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.40</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -449,6 +450,7 @@
       <div class="auth-links"><button type="button" onclick="authCorreoCrear()">Crear cuenta</button><button type="button" onclick="authOlvido()">¿Olvidaste la contraseña?</button></div>
       <div id="gMsg" class="auth-msg"></div>
     </div>
+    <div class="gate-ver" id="gateVer"></div>
   </div>
 </div>
 
@@ -1673,6 +1675,7 @@ function lsReducir() { lsGrande = false; pintarMini(); }
    el audio vivo con la pantalla apagada y pone ⏮ ⏯ ⏭ en la notificación; sus botones llegan aquí por window.nativoCtl. */
 const ES_NATIVA = typeof window.AndroidMusic !== 'undefined' && !!window.AndroidMusic;
 if (ES_NATIVA) document.documentElement.classList.add('es-nativa');
+document.getElementById('gateVer').textContent = 'Amable Music ' + (document.title.match(/v[\d.]+/) || [''])[0] + (ES_NATIVA ? ' · app de Android ' + ((window.AndroidMusic && AndroidMusic.version) ? AndroidMusic.version() : 'antigua (instala la última)') : '');
 let nativoUltimo = '';
 function nativoEstado() {
   if (!ES_NATIVA) return;
@@ -1957,6 +1960,7 @@ function authListo() { if (!fbAuth) { authMsg('Aún se está cargando la cuenta.
 const GOOGLE_WEB_ID = '230691940672-k6vs1muoajk2iej6r6g44sivh811ec5n.apps.googleusercontent.com';
 async function authGoogle() {
   if (ES_NATIVA && window.AndroidMusic && AndroidMusic.entrarGoogle) { authMsg('Elige tu cuenta de Google…', true); AndroidMusic.entrarGoogle(GOOGLE_WEB_ID); return; }
+  if (ES_NATIVA) { authMsg('Esta app de Android es antigua: instala la última versión (Amable-Music.apk) para entrar con Google.'); return; }
   if (!authListo()) return; authMsg('');
   const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await fbAuth.signInWithPopup(p); }
@@ -1969,6 +1973,7 @@ async function authGoogle() {
 window.googleNativo = async (token, error) => {
   if (token) {
     if (!authListo()) return;
+    authMsg('Entrando con tu cuenta de Google…', true);
     try { await fbAuth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token)); }
     catch (e) { authMsg(authError(e)); }
     return;
@@ -2059,7 +2064,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.39', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.40', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
