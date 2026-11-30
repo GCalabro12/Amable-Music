@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/logo-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.38</title>
+<title>Amable Music v1.39</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
@@ -49,7 +49,6 @@
   #loginGate .card { margin: auto 0; }
   #loginGate .logo-gate { display: block; width: 130px; height: 130px; margin: 0 auto .8rem; }
   #loginGate .gate-sin { background: none; color: #94a3b8; font-weight: 600; font-size: .9rem; text-decoration: underline; margin-top: 1rem; }
-  .es-nativa .auth-g, .es-nativa .auth-o { display: none; }
   .es-nativa #mpInstalar, .es-nativa #installBtnHome, .es-nativa #installModal { display: none !important; }
   .btn-listas { background: #0d9488; }
   .btn-listas:hover { background: #0f766e; }
@@ -331,7 +330,7 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.38</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.39</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -1954,8 +1953,10 @@ const AUTH_ERR = {
 };
 const authError = e => AUTH_ERR[e && e.code] || ('No se pudo (' + ((e && e.code) || 'error') + '). Prueba otra vez.');
 function authListo() { if (!fbAuth) { authMsg('Aún se está cargando la cuenta. Espera un momento y vuelve a probar.'); return false; } return true; }
+/* ID de cliente web del proyecto app-unbreakable (no es secreto): lo usa la app de Android para pedir la cuenta */
+const GOOGLE_WEB_ID = '230691940672-k6vs1muoajk2iej6r6g44sivh811ec5n.apps.googleusercontent.com';
 async function authGoogle() {
-  if (ES_NATIVA) { authMsg('En la app de Android entra con tu correo y contraseña: Google no deja abrir su ventana dentro de una app.'); return; }
+  if (ES_NATIVA && window.AndroidMusic && AndroidMusic.entrarGoogle) { authMsg('Elige tu cuenta de Google…', true); AndroidMusic.entrarGoogle(GOOGLE_WEB_ID); return; }
   if (!authListo()) return; authMsg('');
   const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await fbAuth.signInWithPopup(p); }
@@ -1964,6 +1965,17 @@ async function authGoogle() {
     authMsg(authError(e));
   }
 }
+/* vuelta de la app de Android (window.googleNativo): la cuenta de Google se convierte en la misma cuenta de Firebase de la web */
+window.googleNativo = async (token, error) => {
+  if (token) {
+    if (!authListo()) return;
+    try { await fbAuth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token)); }
+    catch (e) { authMsg(authError(e)); }
+    return;
+  }
+  if (error === 'cancelado') { authMsg(''); return; }
+  authMsg('No he podido entrar con Google (' + error + '). Prueba otra vez o entra con tu correo.');
+};
 const authDatos = () => { const g = enEntrada(); return [document.getElementById(g ? 'gCorreo' : 'authCorreo').value.trim(), document.getElementById(g ? 'gClave' : 'authClave').value]; };
 async function authCorreoEntrar() { if (!authListo()) return; const [c, k] = authDatos(); authMsg(''); try { await fbAuth.signInWithEmailAndPassword(c, k); } catch (e) { authMsg(authError(e)); } }
 async function authCorreoCrear() { if (!authListo()) return; const [c, k] = authDatos(); authMsg(''); try { await fbAuth.createUserWithEmailAndPassword(c, k); authMsg('✓ Cuenta creada.', true); } catch (e) { authMsg(authError(e)); } }
@@ -2047,7 +2059,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.38', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.39', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
