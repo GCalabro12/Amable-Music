@@ -22,6 +22,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import org.json.JSONObject;
+
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -197,6 +199,14 @@ public class MainActivity extends Activity {
         public void estado(String titulo, boolean suena) {
             sonando = suena;
             MusicService.actualizar(getApplicationContext(), titulo == null ? "" : titulo, suena);
+        }
+
+        /** Entrar con Google con el selector de cuentas de Android; la vuelta llega a window.googleNativo(token, error). */
+        @JavascriptInterface
+        public void entrarGoogle(String clientId) {
+            runOnUiThread(() -> Google.entrar(MainActivity.this, clientId, (token, error) ->
+                runOnUiThread(() -> web.evaluateJavascript("window.googleNativo && window.googleNativo("
+                    + JSONObject.quote(token) + "," + JSONObject.quote(error) + ")", null))));
         }
 
         /** navigator.share no funciona en el WebView: se abre el menú de compartir de Android. */

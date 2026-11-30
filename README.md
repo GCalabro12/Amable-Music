@@ -6,7 +6,7 @@ La app [Amable Music](https://amable-music.web.app) (by Práctica Integral) en u
 - **Notificación** con el título y los botones anterior, play/pausa, siguiente y cerrar.
 - La pantalla es la misma web, así que **las novedades llegan solas**, sin reinstalar.
 - Límite: YouTube, Spotify y Suno se reproducen en reproductores de esas empresas, que se paran al salir de la app. La app no lo evita.
-- Dentro de esta app no se puede entrar con Google (Google no deja abrir su ventana dentro de una app): se entra con correo y contraseña.
+- Entrar con Google usa el selector de cuentas del propio teléfono (no la ventana de la web, que Google no deja abrir dentro de una app).
 
 ## Descargar
 
