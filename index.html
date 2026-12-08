@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/logo-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.40</title>
+<title>Amable Music v1.41</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
@@ -51,6 +51,7 @@
   #loginGate .gate-sin { background: none; color: #94a3b8; font-weight: 600; font-size: .9rem; text-decoration: underline; margin-top: 1rem; }
   .es-nativa #mpInstalar, .es-nativa #installBtnHome, .es-nativa #installModal { display: none !important; }
   .gate-ver { text-align: center; color: #64748b; font-size: .75rem; margin-top: 1.4rem; }
+  .ls-brave { margin: 0 0 .7rem; border-color: #fb923c; color: #fdba74; }
   .btn-listas { background: #0d9488; }
   .btn-listas:hover { background: #0f766e; }
   .orden-fila { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; padding: .55rem .6rem; border-radius: .8rem; color: #fff; font-weight: 700; text-align: left; }
@@ -325,13 +326,13 @@
 </head>
 <body>
 <!-- iconos de línea (v1.27), dibujados para la app: se usan con <use href="#i-…"> -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 6v12"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol><symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 20L9 12l10-8zM5 19V5"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM19 5v14"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-tri" viewBox="0 0 24 24"><path d="M17 4.5v15L6 12z"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol><symbol id="i-repeat1" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-install" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></symbol><symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 6h16M4 10h12M4 14h16M4 18h9"/></symbol><symbol id="i-slow" viewBox="0 0 24 24"><path d="M3 15a9 9 0 0 1 18 0"/><path d="M12 15l-4.5-3.5"/></symbol><symbol id="i-fast" viewBox="0 0 24 24"><path d="M3 15a9 9 0 0 1 18 0"/><path d="M12 15l4.5-3.5"/></symbol><symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol><symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></symbol><symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 6v12"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol><symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 20L9 12l10-8zM5 19V5"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM19 5v14"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-tri" viewBox="0 0 24 24"><path d="M17 4.5v15L6 12z"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol><symbol id="i-repeat1" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-install" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/></symbol><symbol id="i-fuera" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></symbol><symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 6h16M4 10h12M4 14h16M4 18h9"/></symbol><symbol id="i-slow" viewBox="0 0 24 24"><path d="M3 15a9 9 0 0 1 18 0"/><path d="M12 15l-4.5-3.5"/></symbol><symbol id="i-fast" viewBox="0 0 24 24"><path d="M3 15a9 9 0 0 1 18 0"/><path d="M12 15l4.5-3.5"/></symbol><symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol><symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></symbol><symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol></svg>
 
 <!-- Inicio: elegir sección -->
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.40</span></h1>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.41</span></h1>
   <p style="margin:0">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
@@ -357,6 +358,7 @@
   <div class="topbar"><button type="button" class="tb-back" onclick="abrirListas()" aria-label="Volver a Mis listas" title="Volver a Mis listas"><svg class="ic" aria-hidden="true"><use href="#i-tri"/></svg></button><img class="tb-logo" src="iconos/logo-192.png" alt=""><span class="tb-nombre"><span class="amable">Amable</span> Music</span><button type="button" class="tb-inicio" onclick="goHome()" aria-label="Ir al inicio" title="Ir al inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button></div>
   <div class="ls-titulo"><h1 id="lsTitulo" style="margin:0">Lista</h1><button type="button" onclick="renombrarLista()" title="Cambiar el nombre" aria-label="Cambiar el nombre de la lista"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button></div>
   <p class="hint" id="lsCuenta" style="text-align:center;margin:.2rem 0 .6rem"></p>
+  <button type="button" class="btn-outline ls-brave hidden" id="lsBrave" onclick="escucharEnBrave()"><svg class="ic ict" aria-hidden="true"><use href="#i-fuera"/></svg>Escuchar en Brave (sigue de fondo)</button>
   <div class="ls-player" id="lsPlayer">
     <button type="button" class="ls-reducir" id="lsReducir" onclick="lsReducir()" aria-label="Reducir el reproductor" title="Reducir"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div id="lsEditar" class="ls-editar hidden">
@@ -399,13 +401,13 @@
   <div class="install-card">
     <h2 style="color:#5eead4"><svg class="ic ict" aria-hidden="true"><use href="#i-plus"/></svg>Añadir canciones</h2>
     <label for="anEnlace" style="margin-top:.4rem">Pega el enlace</label>
-    <input type="url" id="anEnlace" placeholder="YouTube, Spotify o Suno" autocomplete="off">
+    <input type="url" id="anEnlace" placeholder="Enlace de YouTube o Spotify" autocomplete="off">
     <label for="anNombre">Nombre (opcional)</label>
     <input type="text" id="anNombre" placeholder="Si lo dejas vacío, pongo el título" autocomplete="off">
     <div id="anMsg" class="auth-msg"></div>
     <button type="button" class="btn-teal" id="anBoton" onclick="anadirEnlace()">Añadir</button>
     <button type="button" class="btn-outline" onclick="closeModal('anadirModal')">Cerrar</button>
-    <p class="ls-ayuda"><b>YouTube:</b> un vídeo o una lista entera (se añaden todas sus canciones).<br><b>Spotify:</b> una canción, un álbum o una lista. Si no has entrado en Spotify en este navegador, solo suenan 30 segundos.<br><b>Suno:</b> el enlace largo (suno.com/song/…).<br>Para copiar el enlace: en la app de YouTube o Spotify, «Compartir» → «Copiar enlace».</p>
+    <p class="ls-ayuda"><b>YouTube:</b> un vídeo o una lista entera (se añaden todas sus canciones).<br><b>Spotify:</b> una canción, un álbum o una lista. Si no has entrado en Spotify en este navegador, solo suenan 30 segundos.<br>Para copiar el enlace: en la app de YouTube o Spotify, «Compartir» → «Copiar enlace».</p>
   </div>
 </div>
 
@@ -1446,9 +1448,30 @@ function abrirLista(id) {
   showScreen('stepLista');
   rellenarDur();   // v1.33: averigua en segundo plano la duración de las que aún no la tienen
 }
+/* ---------- v1.41: escuchar la lista en Brave ----------
+   Brave sigue reproduciendo YouTube con el escritorio o la pantalla apagada (función de Brave). El botón abre las
+   canciones de YouTube de la lista como una lista de YouTube (watch_videos, hasta 50) en Brave. En la app de Android
+   se abre con AndroidMusic.abrirEnBrave (para que no lo coja la app de YouTube); en la web, en una pestaña nueva. */
+function idsYoutube(l) { return l.items.filter(x => x.tipo === 'yt').map(x => x.ref); }
+function escucharEnBrave() {
+  const l = listaPorId(lsVista); if (!l) return;
+  let ids = idsYoutube(l);
+  if (!ids.length) { showToast('Esta lista no tiene canciones de YouTube.'); return; }
+  if (lsModoActual === 'azar') ids = ids.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const url = 'https://www.youtube.com/watch_videos?video_ids=' + ids.slice(0, 50).join(',');
+  lsPausar();
+  if (ES_NATIVA && window.AndroidMusic && AndroidMusic.abrirEnBrave) {
+    const r = AndroidMusic.abrirEnBrave(url);
+    if (r === 'sin-brave') showToast('No encuentro Brave en este móvil: la abro con el navegador.');
+    return;
+  }
+  if (ES_NATIVA) { showToast('Instala la última app de Android para abrir la lista en Brave.'); return; }
+  window.open(url, '_blank');
+}
 function renderLsList() {
   const l = listaPorId(lsVista), box = document.getElementById('lsList'); if (!l) return;
   document.getElementById('lsCuenta').textContent = cuentaTxt(l);
+  document.getElementById('lsBrave').classList.toggle('hidden', !idsYoutube(l).length);
   if (!l.items.length) { box.innerHTML = '<div class="empty-list">Esta lista está vacía. Añade canciones con el botón de abajo.</div>'; return; }
   const aqui = lsSonando && lsSonando.lista === lsVista;
   box.innerHTML = l.items.map((s, i) => `<div class="song-item${aqui && i === lsSonando.idx ? ' selected' : ''}${i === lsEditIdx ? ' editando' : ''}" data-i="${i}"><span class="song-thumb song-num">${i + 1}</span><span class="song-title">${esc(s.titulo)}${durDe(s) ? `<small class="ls-dur">${fmtDur(durDe(s))}</small>` : ''}</span>${i === lsEditIdx
@@ -1716,10 +1739,9 @@ function leerEnlace(t) {
   if ((m = t.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/))) return { tipo: 'yt', ref: m[1] };
   if ((m = t.match(/open\.spotify\.com\/(?:intl-[\w-]+\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/))) return { tipo: 'sp', ref: 'spotify:' + m[1] + ':' + m[2] };
   if ((m = t.match(/^spotify:(track|album|playlist|episode|show):([A-Za-z0-9]+)$/))) return { tipo: 'sp', ref: t };
-  if (/suno\.(com|ai)\//.test(t) && (m = t.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i))) return { tipo: 'suno', ref: m[0].toLowerCase() };
-  if (/suno\.(com|ai)\/s\//.test(t)) return { error: 'Es un enlace corto de Suno. Ábrelo en el navegador y copia la dirección larga (suno.com/song/…).' };
+  if (/suno\.(com|ai)\//.test(t)) return { error: 'Las canciones de Suno no se añaden por enlace. Añade las de YouTube o Spotify.' };
   if (/^https?:\/\/\S+\.(mp3|m4a|ogg|wav|aac|opus)(\?\S*)?$/i.test(t)) return { tipo: 'audio', ref: t };
-  return { error: 'No reconozco este enlace. Tiene que ser de YouTube, Spotify o Suno.' };
+  return { error: 'No reconozco este enlace. Tiene que ser de YouTube o de Spotify.' };
 }
 async function tituloDe(it) {
   try {
@@ -2064,7 +2086,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.40', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.41', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
