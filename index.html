@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="iconos/logo-64.png">
 <link rel="apple-touch-icon" href="iconos/logo-192.png">
 <link rel="manifest" href="manifest.json">
-<title>Amable Music v1.42</title>
+<title>Amable Music v1.43</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
@@ -52,6 +52,10 @@
   .es-nativa #mpInstalar, .es-nativa #installBtnHome, .es-nativa #installModal { display: none !important; }
   .gate-ver { text-align: center; color: #64748b; font-size: .75rem; margin-top: 1.4rem; }
   .ls-brave { margin: 0 0 .7rem; border-color: #fb923c; color: #fdba74; }
+  #stepHome .logo-h1 { width: 2.6em; height: 2.6em; vertical-align: -0.75em; }
+  .pi-ico { width: 14px; height: 14px; margin-left: 6px; flex: none; }
+  .grip-home { margin-left: auto; flex-shrink: 0; display: flex; align-items: center; opacity: .85; }
+  .grip-home .ic { width: 1.3rem; height: 1.3rem; margin: 0; stroke-width: 3; }
   .btn-listas { background: #0d9488; }
   .btn-listas:hover { background: #0f766e; }
   .orden-fila { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; padding: .55rem .6rem; border-radius: .8rem; color: #fff; font-weight: 700; text-align: left; }
@@ -332,15 +336,14 @@
 <div class="card" id="stepHome">
   <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span id="grow-panel-boton"></span>
-  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author">v1.42</span></h1>
-  <p style="margin:0">¿Qué quieres escuchar?</p>
+  <h1><img class="logo-h1" src="iconos/logo-192.png" alt=""> <span class="amable">Amable</span> Music<br><span class="subtitle-author" id="homeVer">v1.43</span></h1>
+  <p style="margin:0;font-weight:700">¿Qué quieres escuchar?</p>
   <div id="sectionButtons"></div>
   <div class="now-playing hidden" id="nowPlayingHome" onclick="openSection(playingSection)"></div>
-  <p class="hint" style="text-align:center; margin-top:0.8rem" id="homeHint">Desliza el dedo a los lados para pasar de una pantalla a otra. Mantén apretado un botón para cambiar el orden.</p>
-
+  
   <button id="installBtnHome" class="btn-outline hidden" onclick="doInstall()"><svg class="ic ict" aria-hidden="true"><use href="#i-install"/></svg>Instalar la app</button>
   <div class="seal-wrap"><div class="sellos">
-    <a class="pi-seal" href="https://practicaintegral.club" target="_blank" rel="noopener">by Práctica Integral</a>
+    <a class="pi-seal" href="https://practicaintegral.club" target="_blank" rel="noopener">by Práctica Integral<svg class="pi-ico" viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="107.5" r="69.1" fill="#f59e0b"/><circle cx="397.2" cy="210.1" r="69.1" fill="#0f766e"/><circle cx="343.3" cy="376.1" r="69.1" fill="#8b5cf6"/><circle cx="168.7" cy="376.1" r="69.1" fill="#3b82f6"/><circle cx="114.8" cy="210.1" r="69.1" fill="#ef4444"/><circle cx="256" cy="256" r="79.4" fill="#6b7280"/></svg></a>
   </div></div>
 </div>
 
@@ -460,6 +463,7 @@
 <div id="menuVelo" class="hidden" onclick="toggleMenu()"></div>
 <div id="menuPanel" class="hidden">
   <div style="text-align:right"><button class="mp-cerrar" onclick="toggleMenu()" aria-label="Cerrar menú"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <button class="mp-link" onclick="toggleMenu();actualizarApp()"><svg class="ic ict" aria-hidden="true"><use href="#i-refresh"/></svg>Actualizar la app</button>
   <details name="menu" id="mpPerfil"><summary><svg class="ic ict" aria-hidden="true"><use href="#i-user"/></svg>Mi cuenta</summary>
     <div class="auth-box">
       <div id="authFuera">
@@ -722,6 +726,39 @@ function pintarTitulo() {
   if (t) nombre.textContent = t;
   else nombre.innerHTML = '<span class="amable">Amable</span> Music';
 }
+/* v1.43: «Actualizar la app» (menú ☰). La web: si hay una versión más nueva, la carga. La app de Android: además,
+   mira en GitHub si hay una app más nueva (el APK) y abre la descarga. */
+function versionNum(t) { return String(t || '').replace(/^[^\d]*/, '').split('.').map(n => parseInt(n, 10) || 0); }
+function esMasNueva(a, b) {
+  const x = versionNum(a), y = versionNum(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const p = x[i] || 0, q = y[i] || 0; if (p !== q) return p > q; }
+  return false;
+}
+async function actualizarApp() {
+  showToast('Buscando la última versión…');
+  const actual = (document.title.match(/v[\d.]+/) || [''])[0];
+  try {
+    const r = await fetch('index.html?nc=' + Date.now(), { cache: 'no-store' });
+    const nueva = ((await r.text()).match(/<title>Amable Music (v[\d.]+)<\/title>/) || [])[1];
+    if (nueva && esMasNueva(nueva, actual)) { showToast('Hay una versión nueva (' + nueva + '). Cargándola…'); setTimeout(() => location.replace('index.html?v=' + Date.now()), 600); return; }
+  } catch (e) {}
+  if (ES_NATIVA) {
+    try {
+      const j = await (await fetch('https://api.github.com/repos/GCalabro12/Amable-Music/releases/latest')).json();
+      const nombre = ((j && j.name) || '').match(/v([\d.]+)/);
+      const apk = ((j && j.assets) || []).find(a => /\.apk$/i.test(a.name));
+      const miApp = AndroidMusic.version ? AndroidMusic.version() : '';
+      if (nombre && apk && esMasNueva(nombre[1], miApp)) {
+        showToast('Hay una app de Android nueva (' + nombre[1] + '). Se abre la descarga para instalarla encima.');
+        AndroidMusic.abrirEnBrave(apk.browser_download_url);
+        return;
+      }
+      showToast('Ya tienes la última versión (web ' + actual + ', app ' + miApp + ').');
+      return;
+    } catch (e) { showToast('No he podido comprobar la app. Prueba más tarde.'); return; }
+  }
+  showToast('Ya tienes la última versión (' + actual + ').');
+}
 function goHome() { renderHome(); showScreen('stepHome'); }
 
 /* Deslizar a los lados: Inicio ↔ cada sección ↔ Suno */
@@ -773,7 +810,7 @@ function renderHome() {
   const o = ordenInicio(), box = document.getElementById('sectionButtons');
   box.innerHTML = ordenando
     ? '<p class="hint" style="text-align:center;margin:.6rem 0 0">Cambia el orden con las flechas.</p>' + o.map((k, i) => { const b = botonInicio(k); return `<div class="orden-fila ${b.cls}"><span class="s-icon">${b.icon}</span><span class="s-text">${esc(b.title)}</span><button type="button" onclick="moverInicio(${i},-1)" aria-label="Subir" ${i ? '' : 'disabled'}>${ic('up')}</button><button type="button" onclick="moverInicio(${i},1)" aria-label="Bajar" ${i < o.length - 1 ? '' : 'disabled'}>${ic('down')}</button></div>`; }).join('') + '<button type="button" class="btn-teal orden-listo" onclick="ordenarInicio(false)">' + ic('check', 1) + 'Listo</button>'
-    : o.map(k => { const b = botonInicio(k); return `<button type="button" class="section-btn ${b.cls}" onclick="if(!homeLargo)${b.go}"><span class="s-icon">${b.icon}</span><span class="s-text">${esc(b.title)}<span class="s-count">${b.count}</span></span></button>`; }).join('');
+    : o.map(k => { const b = botonInicio(k); return `<button type="button" class="section-btn ${b.cls}" onclick="if(!homeLargo)${b.go}"><span class="s-icon">${b.icon}</span><span class="s-text">${esc(b.title)}<span class="s-count">${b.count}</span></span><span class="grip-home" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></span></button>`; }).join('');
   const np = document.getElementById('nowPlayingHome');
   const s = playingSection && sectionOf(playingSection).items[current];
   if (s && !audio.paused) { np.innerHTML = ic('volume', 1) + 'Sonando: ' + esc(s.title); np.classList.remove('hidden'); }
@@ -1710,7 +1747,14 @@ function lsReducir() { lsGrande = false; pintarMini(); }
    el audio vivo con la pantalla apagada y pone ⏮ ⏯ ⏭ en la notificación; sus botones llegan aquí por window.nativoCtl. */
 const ES_NATIVA = typeof window.AndroidMusic !== 'undefined' && !!window.AndroidMusic;
 if (ES_NATIVA) document.documentElement.classList.add('es-nativa');
-document.getElementById('gateVer').textContent = 'Amable Music ' + (document.title.match(/v[\d.]+/) || [''])[0] + (ES_NATIVA ? ' · app de Android ' + ((window.AndroidMusic && AndroidMusic.version) ? AndroidMusic.version() : 'antigua (instala la última)') : '');
+function pintarVersiones() {
+  const web = (document.title.match(/v[\d.]+/) || [''])[0];
+  const app = ES_NATIVA ? ((window.AndroidMusic && AndroidMusic.version) ? AndroidMusic.version() : 'antigua (instala la última)') : '';
+  const txt = 'Web ' + web + (ES_NATIVA ? ' · app de Android ' + app : '');
+  const g = document.getElementById('gateVer'); if (g) g.textContent = txt;
+  const h = document.getElementById('homeVer'); if (h) h.textContent = txt;
+}
+pintarVersiones();
 let nativoUltimo = '';
 function nativoEstado() {
   if (!ES_NATIVA) return;
@@ -2098,7 +2142,7 @@ function showToast(msg) {
 
 /* ---------- COPIA DE SEGURIDAD ---------- */
 async function exportData() {
-  const data = { app: 'mireproductor', version: 'v1.42', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
+  const data = { app: 'mireproductor', version: 'v1.43', exported: new Date().toISOString(), data: { sunoPlays, plays, modes, volume, listas, listasTs } };
   const json = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = `mi-reproductor-datos-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
