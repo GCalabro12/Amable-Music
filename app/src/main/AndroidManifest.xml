@@ -7,6 +7,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Android 11+: para poder abrir enlaces en Brave -->
+    <queries>
+        <package android:name="com.brave.browser" />
+    </queries>
+
     <application
         android:label="Amable Music"
         android:icon="@mipmap/ic_launcher"

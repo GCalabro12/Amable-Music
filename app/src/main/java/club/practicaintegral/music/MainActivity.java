@@ -216,6 +216,23 @@ public class MainActivity extends Activity {
             catch (Exception e) { return "?"; }
         }
 
+        /** Abre un enlace en Brave (que sigue reproduciendo YouTube de fondo). Devuelve "ok", "sin-brave" (abierto con otro) o "error". */
+        @JavascriptInterface
+        public String abrirEnBrave(String url) {
+            Uri u = Uri.parse(url);
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage("com.brave.browser").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return "ok";
+            } catch (ActivityNotFoundException e) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return "sin-brave";
+                } catch (Exception e2) {
+                    return "error";
+                }
+            }
+        }
+
         /** navigator.share no funciona en el WebView: se abre el menú de compartir de Android. */
         @JavascriptInterface
         public void compartir(String texto) {
