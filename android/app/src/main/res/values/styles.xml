@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#0F172A</color>
+    <color name="tarjeta">#1E293B</color>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tarjeta</item>
+        <item name="android:statusBarColor">@color/tarjeta</item>
+        <item name="android:navigationBarColor">@color/tarjeta</item>
+        <item name="android:colorAccent">#0D9488</item>
+    </style>
+</resources>

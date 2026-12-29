@@ -4,6 +4,7 @@ name: Publicar en Firebase Hosting
 on:
   push:
     branches: [main]
+    paths-ignore: ['android/**', '.github/workflows/compilar-android.yml', 'README.md']
   workflow_dispatch:
 jobs:
   deploy:
