@@ -16,4 +16,4 @@ La app [Amable Music](https://amable-music.web.app) (by Práctica Integral) en u
 
 ## Cómo se compila
 
-Cada cambio en `main` lo compila GitHub Actions (`.github/workflows/compilar-android.yml`) y publica el APK firmado en *Releases*. El número de versión está en `VERSION`. La clave de firma (la misma que Amable PC) está en los secretos del repositorio (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`); se ponen con `PonerClave.ps1`.
+Cada cambio en `main` lo compila GitHub Actions (`.github/workflows/compilar-android.yml`) y publica el APK firmado en *Releases*. El número de versión está en `VERSION`. La clave de firma (la misma que Amable PC) está en los secretos del repositorio (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`); los pone Gustavo con un script que no está en el repositorio.
