@@ -1,6 +1,6 @@
 # Publica Amable PC y Amable Flow en sus direcciones propias de Firebase (proyecto app-unbreakable):
 #   https://amable-pc.web.app   ← repo GCalabro12/Amable-PC (tal cual)
-#   https://amable-flow.web.app ← repo GCalabro12/Flow (index.html + manifest.json, iconos y sw.js de otras/flow)
+#   https://amable-flow.web.app ← repo GCalabro12/Amable-Flow (entero)
 # Sus direcciones de GitHub Pages siguen funcionando. Se hace desde aquí porque este repo ya tiene la llave
 # de Firebase (FIREBASE_SERVICE_ACCOUNT). Cada 20 minutos mira si esos repos cambiaron y, si es así, publica.
 name: Publicar Amable PC y Amable Flow (web.app)
@@ -29,7 +29,7 @@ jobs:
         if: steps.clave.outputs.ok == '1'
         run: |
           git clone -q --depth 1 https://github.com/GCalabro12/Amable-PC.git src-pc
-          git clone -q --depth 1 https://github.com/GCalabro12/Flow.git src-flow
+          git clone -q --depth 1 https://github.com/GCalabro12/Amable-Flow.git src-flow
           OTRAS=$(git log -1 --format=%h -- otras .github/workflows/publicar-pc-flow.yml)
           PC_SIG="$(git -C src-pc rev-parse --short HEAD)-$OTRAS"
           FLOW_SIG="$(git -C src-flow rev-parse --short HEAD)-$OTRAS"
@@ -42,17 +42,13 @@ jobs:
           mkdir -p deploy/pc deploy/flow
           rsync -a --exclude .git --exclude .github src-pc/ deploy/pc/
           echo "$PC_SIG" > deploy/pc/deploy-sha.txt
-          # Amable Flow: su index.html con la ficha de instalación en archivo (manifest.json) y un service worker de verdad
-          cp otras/flow/* deploy/flow/ && cp otras/sw.js deploy/flow/sw.js
-          python3 - <<'PY'
-          import re, pathlib
-          p = pathlib.Path('src-flow/index.html'); s = p.read_text(encoding='utf-8')
-          s, n = re.subn(r'<link rel="manifest" href="data:[^"]*">', '<link rel="manifest" href="manifest.json">', s, count=1)
-          if not n:
-              s = s.replace('<head>', '<head>\n<link rel="manifest" href="manifest.json">', 1)
-          s = s.replace('</body>', "<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>\n</body>", 1)
-          pathlib.Path('deploy/flow/index.html').write_text(s, encoding='utf-8')
-          print('Flow: ficha de instalación', 'cambiada' if n else 'añadida')
+          # Amable Flow: el repo entero (sin la APK, que se redirige a GitHub)
+          rsync -a --exclude .git --exclude .github --exclude AGENTS.md --exclude '*.apk' src-flow/ deploy/flow/
+          python3 - "deploy/flow/manifest.json" <<'PY'
+          import json, sys, pathlib
+          # En GitHub Pages la identidad de la app instalada es /Flow/; en amable-flow.web.app es «/» (no cambiarla: la app ya instalada dejaria de reconocerse)
+          p = pathlib.Path(sys.argv[1]); m = json.loads(p.read_text(encoding='utf-8')); m['id'] = '/'
+          p.write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding='utf-8')
           PY
           echo "$FLOW_SIG" > deploy/flow/deploy-sha.txt
           cat > deploy/firebase.json <<'JSON'
@@ -61,6 +57,7 @@ jobs:
               { "site": "amable-pc", "public": "pc", "ignore": ["**/.*"],
                 "headers": [{ "source": "**/*.@(html|js|json)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }] },
               { "site": "amable-flow", "public": "flow", "ignore": ["**/.*"],
+                "redirects": [{ "source": "/AmableFlow.apk", "destination": "https://raw.githubusercontent.com/GCalabro12/Amable-Flow/main/AmableFlow.apk", "type": 302 }],
                 "headers": [{ "source": "**/*.@(html|js|json)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }] }
             ]
           }
